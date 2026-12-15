@@ -1,0 +1,11 @@
+node_modules/
+.env*
+*.log
+private/
+dist/
+REHOME-demo.zip
+
+*.db
+*.db-*
+*.sqlite*
+.secrets/

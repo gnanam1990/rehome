@@ -1,0 +1,121 @@
+import {initial,transition,snapshot} from '../src/plan.mjs'
+import {roomView} from './rooms.js'
+const $=id=>document.getElementById(id)
+let state=initial(), preview=true
+const nodes=[]
+for(let i=0;i<3;i++){
+ const el=document.createElement('article')
+ el.className='house'
+ el.innerHTML='<div class="meta"></div><canvas aria-label="Room illustration. Drag horizontally to rotate."></canvas><div class="caption"></div>'
+ $('houses').append(el)
+ let view
+ try{view=roomView(el.querySelector('canvas'),i)}catch{
+  el.querySelector('canvas').hidden=true
+  $('live').textContent='3D preview unavailable. The measurements below still work.'
+ }
+ nodes.push({meta:el.firstChild,caption:el.lastChild,view})
+}
+function button(node,label,handler,kind='',disabled=false){
+ const btn=document.createElement('button')
+ btn.textContent=label;btn.onclick=handler;btn.className=kind;btn.disabled=disabled
+ node.append(btn)
+ return btn
+}
+function act(action,data={}){
+ try{
+   state=transition(state,{rev:state.rev,action,...data})
+   preview=['draft','pending'].includes(state.phase)
+   render()
+ }catch(e){$('live').textContent=e.message}
+}
+const measure=d=>d.width+' × '+d.depth+' cm'
+function render(){
+ const s=snapshot(state),{phase,plan,route,actual}=s
+ const draft=phase==='draft',pending=phase==='pending',done=phase==='complete'
+ const byId=id=>s.items.find(item=>item.id===id)
+ const house=id=>s.homes.find(h=>h.id===id)?.name||'Donor'
+ const k=route.length
+ $('reset').disabled=phase==='delivering'
+ $('live').textContent=s.locked.length?'Opted out: '+s.locked.map(house).join(', ')+'. Their desks stay put.':''
+ $('steps').querySelectorAll('span').forEach((a,i)=>a.classList.toggle('active',i===(draft?0:pending?1:2)))
+ $('headline').textContent=done?'Three homes, three desks.':pending?'Everyone gets a say.':!draft?'Follow the handoffs.':!k?'No match this time.':k===3?'One desk, three homes.':k===2?'One swap, two homes.':'A direct match.'
+ $('summary').textContent=done?'One additional home now has a desk. All three desks fit their assigned spaces.':
+   pending?'Simulate each household’s answer. A decline protects their setup and triggers a new match.':
+   !draft?'Follow the van one stop at a time. Each household receives its desk before giving up the old one.':
+   !k?'No extra home can be served with this offer. Change the size or reset the demo.':
+   'Willow needs a desk. '+(k===1?'This one fits directly.': 'This one won’t fit there, but '+(k===3?'two exchanges':'one exchange')+' can make it work.')
+ for(const [id,on] of [['now',!preview],['proposed',preview]]){
+   $(id).classList.toggle('chosen',on)
+   $(id).setAttribute('aria-pressed',String(on))
+ }
+ $('proposed').textContent=done?'Delivered':'Proposed'
+ $('now').textContent=done?'Before':'Current'
+ s.homes.forEach((h,i)=>{
+   const {meta,view,caption}=nodes[i]
+   const step=route.findIndex(t=>t.to===h.id)
+   const shown=preview?plan.allocation[i]:done?h.current:actual[i]
+   const item=byId(shown),old=byId(h.current)
+   const agreed=s.approved.includes(h.id)
+   const status=s.locked.includes(h.id)?'Opted out':step<0?'Unchanged':
+    step<s.stops?'Delivered':agreed?'Agreed':pending?'Waiting':'Stop 0'+(step+1)
+   meta.innerHTML='<strong>'+h.name+'</strong><span class="badge">'+status+'</span>'
+   view?.show(item)
+   caption.innerHTML='<div class="row"><b>'+(item?item.name+' desk':'Needs a desk')+'</b><small>'+(item?measure(item):'Open space')+'</small></div><p>Space: '+measure(h)+'</p>'
+   const detail=document.createElement('p')
+   detail.textContent=preview&&step>=0?'From '+house(route[step].from)+(old?' · Pass on '+old.name:' · First desk'):item?'Width left: '+(h.width-item.width)+' cm':'Waiting for a suitable donation'
+   caption.append(detail)
+   if(pending&&step>=0&&!agreed&&preview){
+     const choices=document.createElement('div');choices.className='buttons'
+     for(const [label,cmd] of [['Accept','yes'],['Decline','no']]){
+       button(choices,label,()=>act(cmd,{home:h.id}),cmd==='no'?'alt':'').setAttribute('aria-label',label+' for '+h.name)
+     }
+     caption.append(choices)
+   }
+ })
+ const box=$('action')
+ function describe(over,title,body){
+    box.innerHTML='<div><div class="eyebrow">'+over+'</div><h2>'+title+'</h2><p>'+body+'</p></div>'
+ }
+ if(draft){
+   describe('DONATION OFFER','Walnut desk',k?'2 → 3 homes with desks · '+plan.swaps+' swaps · '+k+' stops':'2 of 3 homes with desks · No exchanges')
+   if(!k&&s.suggestion){
+     const hint=document.createElement('p')
+     hint.textContent='Look for a different desk up to '+measure(s.suggestion)+'.'
+     box.firstChild.append(hint)
+   }
+   const fields=document.createElement('div')
+   fields.className='measure'
+   for(const [key,label] of [['width','Width'],['depth','Depth']]){
+     const holder=document.createElement('label')
+     holder.textContent=label+' (cm)'
+     const field=document.createElement('input')
+     field.type='number'; field.id=key;field.min=30;field.max=250;field.value=s[key];field.required=true
+     const update=()=>{
+       const width=$('width').valueAsNumber,depth=$('depth').valueAsNumber
+       if(!$('width').reportValidity()||!$('depth').reportValidity())return
+       if(width!==state.width||depth!==state.depth)act('offer',{width,depth})
+     }
+     field.onkeydown=e=>{if(e.key==='Enter')update()}
+     field.oninput=()=>{btn.textContent='Update match →';btn.disabled=false;btn.onclick=update}
+     holder.append(field);fields.append(holder)
+   }
+   box.append(fields)
+   const btn=button(box,k?'Review handoffs →':s.suggestion?'Try suggested size →':'No available match',()=>k?act('request'):act('offer',s.suggestion),'',!k&&!s.suggestion)
+ }else if(pending){
+   describe('SIMULATED CONSENT',s.approved.length+' of '+k+' agreed','No desks move until every affected household agrees.')
+   if(!preview)button(box,'View proposal',()=>{preview=true;render()},'subtle',preview)
+ }else if(done){
+   describe('DELIVERY COMPLETE','One more workspace',route.map(t=>house(t.from)).concat('Willow').join(' → '))
+   button(box,'Try another donation',()=>act('reset'))
+ }else{
+   const stop=route[s.stops]
+   const pickup=byId(s.homes.find(h=>h.id===stop.to).current)
+   describe('VAN · STOP '+(s.stops+1)+' OF '+k,house(stop.from)+' → '+house(stop.to),'Deliver '+byId(stop.item).name+(pickup?' and collect '+pickup.name:' to complete the route')+'.')
+   button(box,'Confirm delivery →',()=>act('deliver'))
+ }
+}
+$('reset').onclick=()=>act('reset')
+$('now').onclick=()=>{preview=false;render()}
+$('proposed').onclick=()=>{preview=true;render()}
+$('method').onclick=()=>$('explain').showModal()
+render()
