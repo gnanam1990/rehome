@@ -1,11 +1,17 @@
-Daytona CPU, Chromium software rendering. Fictional data. No user trial.
+REHOME 0.3.0 on Daytona CPU with Node 22.24.0
+Chromium with software rendering, fictional data, no user trial
 
+Listings, availability, donation filter, search, persistence and undo passed
+Budget, delivery fees, vehicle swaps, trip selector and driver itinerary passed
+Three views at five widths passed
+Offline file and two-way navigation passed
+Driver and coordinator links, cancellation after one stop passed
+Two trips, four deliveries and saved progress after reload passed
 3D mounted
 Decline and direct delivery passed
 Three-stop handoff passed
 Mobile form passed
 Offline HTML passed, no browser errors
-
 Owner created a plan and copied three distinct links
 Independent approval Maple
 Independent approval Birch
@@ -13,11 +19,11 @@ Independent approval Willow
 Owner and recipient reopened completed plan
 Private mobile links, consent, delivery and exit passed
 
-# tests 495
+# tests 509
 # suites 0
-# pass 495
+# pass 509
 # fail 0
 # cancelled 0
 # skipped 0
 # todo 0
-# duration_ms 493.217706
+# duration_ms 728.98922

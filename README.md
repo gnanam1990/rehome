@@ -1,5 +1,24 @@
 # REHOME
 
+REHOME helps a furniture bank decide who can use each piece and how to deliver it. Try two fictional Oak Park scenarios. Plan a delivery for four households in the market, or see how one donated desk can unlock a three-home exchange.
+
+![Furniture available and matches for each home](evidence/market.jpg)
+
+## Try the market
+
+After starting the server, open [Furniture market](http://localhost:3200/?market). The sample matches all nine requests across four homes for $134, including a $4 delivery fee per item. Sending the van out and back for each piece would take 90 grid blocks. Sharing the load takes **two trips and 32 blocks** on this simulated map.
+
+1. Put a listing on hold and see who loses a match. Undo the change or add a replacement.
+2. In **Households**, choose **Edit needs**. Lower a budget or change the maximum dimensions. Check which requests are still open and why. A donated piece still incurs the delivery fee.
+3. In **Delivery**, compare the cargo bike, van and truck. Check the matched count as well as distance. The bike can carry only six of the nine requested pieces in this sample. Select a trip to inspect its load and stops.
+4. Choose **Create driver run** and **Save run**. Keep the coordinator link private. Open the driver link in another browser and confirm the first stop. Reload the coordinator view, then finish the trip or cancel the outstanding stops.
+
+![Van loads and delivery order](evidence/routes.jpg)
+
+The market saves edits in your browser. A saved run is a separate snapshot on the server. Further edits to the market leave that run unchanged. [Drivers](evidence/driver.jpg) see the delivery labels, route and cargo without household budgets or prices. The links last 24 hours. Anyone holding one can act in its role. Use fictional labels. The market has no reservation or household approval step yet.
+
+## Try the three-home exchange
+
 Willow has room for a 100 cm desk. The only donation is 140 cm wide. Maple can take it and pass a 120 cm desk to Birch. Birch can then offer its 100 cm desk to Willow.
 
 A furniture bank can compare that proposal with a direct donation, see all three rooms in 3D, and collect each household’s decision before sending a van. In this fictional example, one donation makes **one additional workspace** possible.
@@ -29,16 +48,20 @@ Open [localhost on port 3200](http://localhost:3200/). Rebuild after client chan
 
 <img src="evidence/invite.jpg" width="310" alt="Maple sees its incoming and outgoing desks and can accept or decline">
 
-## How the prototype works
+## How matching and delivery work
 
-The solver memoizes assignments for up to seven households and eight desks. It maximizes homes served, minimizes exchanges, then minimizes unused width. The demo uses three fixed rooms and editable donation dimensions. It checks width and depth in a fixed orientation. Doorways, condition, loading and driving distances need separate checks. Delivery is recorded manually in exchange order. No messages or transport bookings are sent.
+**Market.** Four households can request one of each kind of furniture from up to 12 listings. Each piece must fit its individual space and the selected vehicle. All pieces assigned to one household must fit its delivered budget. The solver compares the fraction of requests filled for each home, starting with the least served. If those fractions tie, it prefers more pieces and then lower cost.
 
-The organizer and household URLs are bearer links. Anyone with a link can act in that role. The organizer can see the invitations. This is not identity verification. The server stores state and hashed link identifiers under `private/`. Links expire seven days after creation and expired records are removed on new plan creation. A stale response cannot replace a newer revision. Use fictional data and a trusted environment. Keep links out of screenshots and use HTTPS on a remote host.
+For that allocation, the planner minimizes depot trips first and grid distance second. It checks individual dimensions, combined weight and volume. A volunteer still needs to check packing, doorways and access. The map assumes all cargo starts at the depot and streets run in a grid.
+
+**Desk exchange.** The solver memoizes assignments for up to seven households and eight desks. It maximizes homes served, minimizes exchanges, then minimizes unused width. The demo uses three fixed rooms and editable donation dimensions. It checks width and depth in a fixed orientation. Doorways, condition, loading and driving distances need separate checks. Delivery is recorded manually in exchange order. No messages or transport bookings are sent.
+
+The desk organizer and household URLs are bearer links. Anyone with a link can act in that role. The organizer can see the invitations. This is not identity verification. The server stores state and hashed link identifiers under `private/`. Links expire seven days after creation and expired records are removed on new plan creation. A stale response cannot replace a newer revision. Use fictional data and a trusted environment. Keep links out of screenshots and use HTTPS on a remote host.
 
 ## Verification and development
 
-[Results](evidence/results.txt) include 488 generated width and opt-out cases compared with an independent brute-force search, plus consent, persistence, delivery, fallback and access tests. Browser checks used Chromium with software rendering. These are simulated scenarios. No household outcomes are claimed.
+[Results](evidence/results.txt) include 488 generated width and opt-out cases compared with an independent brute-force search, 80 small market scenarios checked against exhaustive assignments, a 12-piece case, and consent, persistence, delivery, fallback and access tests. Browser checks used Chromium with software rendering. These are simulated scenarios. No household outcomes are claimed.
 
-Built with Codex and Fireworks Nexus Auto. Nexus drafted the test oracle, replacement-size helper and role-specific commands and views. We reviewed and integrated those modules, corrected a duplicate assignment edge case in the test oracle and added withdrawal handling. The primary Codex session developed the solver, interface, 3D rooms, persistence and remaining tests. The earlier Luma prototype is separate.
+Built with Codex and Fireworks Nexus Auto. Nexus drafted the test oracle, replacement-size helper, role-specific commands and views, and the shortest grid loop in [route.mjs](src/route.mjs). We reviewed and integrated those modules, corrected a duplicate assignment edge case in the test oracle and added withdrawal handling. The primary Codex session developed the household matching, trip grouping, interface, 3D rooms, persistence and remaining tests. The earlier Luma prototype is separate.
 
 [Buildathon notes](docs/BUILDATHON.md) · [Roadmap](docs/NEXT.md)
