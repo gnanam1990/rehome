@@ -62,5 +62,5 @@ export function openPlans(path){
    }
    return {...data,role,invites,expires:row.expires}
  }
- return {create,read:key=>handle(key),act:(key,msg)=>transact(()=>handle(key,msg)),close:()=>db.close()}
+ return {db,create,read:key=>handle(key),act:(key,msg)=>transact(()=>handle(key,msg)),close:()=>db.close()}
 }

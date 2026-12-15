@@ -118,6 +118,7 @@ function delivery(){
  ${t.order.map((id,i)=>'<div class="stop"><span>'+(i+1)+'</span><div><b>'+clean(homes.get(id).name)+'</b><p>'+t.load.filter(m=>m.home.id===id).map(m=>clean(m.item.name)).join(', ')+'</p></div></div>').join('')}
  <p>Return to depot</p></div>`:'<p>No matching cargo. Try changing the vehicle or budget.</p>'}
  <p class="limits">Weight, volume and individual dimensions checked. Verify the physical packing before loading.</p>
+ ${t&&location.protocol!=='file:'?'<button class="dispatchStart" data-action="review">Create driver run →</button>':''}
  ${nextTab('households','Review household needs')}</aside></div>`
 }
 function render(){
@@ -240,6 +241,25 @@ document.addEventListener('click',e=>{
  if(action==='reset'){
    category='all';query=''
    return save(sample(),'Restored the original inventory and requests.')
+ }
+ if(action==='review'){
+   const draft=structuredClone(state)
+   $('editor').innerHTML='<h2 id="editTitle">Create a delivery run?</h2><p>This saves a fixed copy of the route for 24 hours. Driver links show household labels, sample grid locations, cargo and stops. Budgets stay private.</p><p>Use fictional names and labels. Editing your market later will not change this run. No messages or bookings will be sent.</p><p role="status" id="error"></p><div class="row"><button data-action="close" class="subtle">Go back</button><button id="makeRun">Save run</button></div>'
+   $('editor').showModal()
+   $('makeRun').onclick=async e=>{
+     const submit=e.currentTarget
+     submit.disabled=true
+     try{
+       const r=await fetch('/api/runs',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(draft)})
+       const data=await r.json()
+       if(!r.ok)throw Error(data.error)
+       location.assign('?run#'+data.key)
+     }catch{
+       $('error').textContent='Could not save this plan. Check the server and try again.'
+       submit.disabled=false
+     }
+   }
+   return
  }
  if(action==='logic'){
    $('editor').innerHTML=`<form method="dialog"><button class="subtle">Close ×</button></form>

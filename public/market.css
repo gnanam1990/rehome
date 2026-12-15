@@ -101,3 +101,14 @@
 @media(max-width:870px){.layout,.dispatch{grid-template-columns:1fr}.market .top{height:auto;flex-wrap:wrap;padding:11px 0}.market nav{order:3;width:100%;justify-content:center}.market-title{margin:20px 0 16px}.requestGrid{grid-template-columns:1fr}.market nav button{font-size:13px;padding:8px 13px}.market #chips button{font-size:12px;padding:6px 11px}.market .top .market-link{font-size:12px}.market .tools{width:100%;justify-content:space-between}#summaryBar div{padding:0 12px}#summaryBar strong{font-size:24px}#summaryBar small{font-size:12px}}
 @media(max-width:650px){.top .market-link{font-size:11px;padding:4px}.top:has(.market-link:not([hidden])) .tools{gap:2px}body:not(.market) .top:has(.market-link:not([hidden])){height:auto;min-height:60px;flex-wrap:wrap;padding:8px 0;gap:4px}body:not(.market) .top:has(.market-link:not([hidden])) .tools{flex-wrap:wrap}#summaryBar{padding:14px 7px}#summaryBar div{padding:0 6px;justify-content:space-between}#summaryBar small{font-size:11px;line-height:1.22}#summaryBar strong{font-size:20px}.market nav{gap:0}.market .description{padding:10px}.description b{font-size:14px}.description small{font-size:11px}.itemFoot{margin:0 10px;font-size:12px}.art svg{height:118px}.tag{top:6px;left:6px;font-size:11px;padding:3px 7px}#cards{gap:10px}.market #chips button{padding:6px 8px;font-size:11px}.market #search{width:100%}.panel,.large,.strip{padding:16px}#editor{padding:20px}.map .row{padding:12px}.market .top{gap:7px}}
 @media(max-width:370px){#summaryBar{grid-template-columns:repeat(3,1fr);row-gap:10px}.market nav button{padding:8px 9px}.controls{flex-wrap:wrap}}
+
+#board{margin-top:20px}
+#board h2{margin-bottom:13px}
+#board .triplabel{margin:18px 0 8px;font-weight:600;letter-spacing:.4px}
+#board .stop.active{background:#ecf4ed;border-radius:12px;padding:12px 8px}
+#board .stop.active span{background:#164a3a;color:white}
+#board #next button,.dispatchStart{width:100%;margin:14px 0 9px}
+#runMessage{color:var(--rust)}
+#stopDialog form{margin-top:16px}
+#runActions{flex-wrap:wrap}
+.market .dispatchStart{font-size:14px}

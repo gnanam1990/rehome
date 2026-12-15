@@ -1,3 +1,4 @@
+import {runs} from './dispatch.mjs'
 import {createServer} from 'node:http'
 import {readFile,mkdir} from 'node:fs/promises'
 import {pathToFileURL} from 'node:url'
@@ -9,7 +10,7 @@ async function body(req){
  req.setEncoding('utf8')
  for await(const part of req){
    raw+=part
-   if(raw.length>2048)throw failure(413,'Request too large.')
+   if(raw.length>(req.url==='/api/runs'?10000:2048))throw failure(413,'Request too large.')
  }
  try{
    const msg=JSON.parse(raw)
@@ -20,6 +21,7 @@ async function body(req){
 
 export function createApp(path){
  const plans=openPlans(path)
+ const delivery=runs(plans.db)
  const server=createServer(async(req,res)=>{
    res.setHeader('Cache-Control','no-store')
    res.setHeader('Referrer-Policy','no-referrer')
@@ -35,9 +37,15 @@ export function createApp(path){
        return res.end(content)
      }
      if(req.url==='/api/new'&&req.method==='POST')return json(201,plans.create(await body(req)))
-     if(req.url!=='/api/plan')throw failure(404,'Unknown route.')
+     if(req.url==='/api/runs'&&req.method==='POST')return json(201,delivery.create(await body(req)))
+     if(!['/api/plan','/api/run'].includes(req.url))throw failure(404,'Unknown route.')
      const key=/^Bearer ([a-f0-9]{64})$/.exec(req.headers.authorization||'')?.[1]
      if(!key)throw failure(401,'Open a valid plan link.')
+     if(req.url==='/api/run'){
+       if(req.method==='GET')return json(200,delivery.view(key))
+       if(req.method==='POST')return json(200,delivery.view(key,await body(req)))
+       throw failure(405,'Unsupported method.')
+     }
      if(req.method==='GET')return json(200,plans.read(key))
      if(req.method==='POST')return json(200,plans.act(key,await body(req)))
      throw failure(405,'Unsupported method.')

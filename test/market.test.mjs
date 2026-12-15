@@ -66,3 +66,33 @@ test('sample inventory never duplicates items and trips respect payload and volu
    }
  }
 })
+
+test('Oak Park baseline has 9 one-item deliveries, two grouped trips or one truck',()=>{
+ const s=sample()
+ const r=match(s)
+ assert.equal(r.total,134)
+ assert.equal(r.served,4)
+ assert.equal(r.matches.length,9)
+ const direct=r.matches.reduce((a,{home:h})=>a+2*(Math.abs(h.x)+Math.abs(h.y)),0)
+ assert.equal(direct,90)
+ for(const [id,n,blocks] of [['van',2,32],['truck',1,28]]){
+   const trips=makeTrips(r.matches,id)
+   assert.equal(trips.length,n)
+   assert.equal(trips.reduce((a,t)=>a+t.blocks,0),blocks)
+ }
+ assert.equal(match({...s,vehicle:'bike'}).matches.length,6)
+})
+test('the full board can assign all twelve items and never exceed delivered budgets',()=>{
+ const s=sample()
+ for(const h of s.homes)Object.assign(h,{needs:['desk','chair','lamp','shelf'],budget:500,width:200,depth:100})
+ s.items.push(...[0,1,3].map(i=>({...s.items[i],id:'X'+i})))
+ const result=match(s)
+ assert.equal(result.matches.length,12)
+ assert.equal(makeTrips(result.matches,s.vehicle).length,3)
+ for(const h of s.homes){
+   const row=result.matches.filter(m=>m.home.id===h.id)
+   assert.equal(row.length,3)
+   assert.equal(new Set(row.map(m=>m.item.kind)).size,3)
+   assert.ok(row.reduce((n,m)=>n+m.item.price+s.fee,0)<=h.budget)
+ }
+})
