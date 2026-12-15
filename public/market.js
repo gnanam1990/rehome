@@ -118,7 +118,7 @@ function delivery(){
  ${t.order.map((id,i)=>'<div class="stop"><span>'+(i+1)+'</span><div><b>'+clean(homes.get(id).name)+'</b><p>'+t.load.filter(m=>m.home.id===id).map(m=>clean(m.item.name)).join(', ')+'</p></div></div>').join('')}
  <p>Return to depot</p></div>`:'<p>No matching cargo. Try changing the vehicle or budget.</p>'}
  <p class="limits">Weight, volume and individual dimensions checked. Verify the physical packing before loading.</p>
- ${t&&location.protocol!=='file:'?'<button class="dispatchStart" data-action="review">Create driver run →</button>':''}
+ ${t&&location.protocol!=='file:'?'<button class="dispatchStart" data-action="review">Review with households →</button>':''}
  ${nextTab('households','Review household needs')}</aside></div>`
 }
 function render(){
@@ -244,18 +244,37 @@ document.addEventListener('click',e=>{
  }
  if(action==='review'){
    const draft=structuredClone(state)
-   $('editor').innerHTML='<h2 id="editTitle">Create a delivery run?</h2><p>This saves a fixed copy of the route for 24 hours. Driver links show household labels, sample grid locations, cargo and stops. Budgets stay private.</p><p>Use fictional names and labels. Editing your market later will not change this run. No messages or bookings will be sent.</p><p role="status" id="error"></p><div class="row"><button data-action="close" class="subtle">Go back</button><button id="makeRun">Save run</button></div>'
+   const slot=storage+'.inventory'
+   const makeID=()=>Array.from(crypto.getRandomValues(new Uint8Array(32)),v=>v.toString(16).padStart(2,'0')).join('')
+   let stock=makeID()
+   try{
+     stock=localStorage.getItem(slot)||stock
+     localStorage.setItem(slot,stock)
+   }catch{}
+   $('editor').innerHTML=`<h2 id="editTitle">Start a shared review?</h2>
+     <p>Save this practice inventory for 24 hours. Use one coordinator link for everyone managing this stock. Each household gets a separate offer. Only approved items go on the van.</p>
+     <p>Use fictional labels. Later edits in the market stay in your browser. No messages or bookings are sent.</p>
+     <p role="status" id="error"></p>
+     <div class="row"><button data-action="close" class="subtle">Go back</button><button id="makeRun">Save inventory</button></div>
+     <button hidden class="subtle" id="practice">Start a separate simulation</button>`
    $('editor').showModal()
+   $('practice').onclick=()=>{
+     stock=makeID()
+     try{localStorage.setItem(slot,stock)}catch{}
+     $('practice').hidden=true
+     $('error').textContent='New practice inventory. This copy is independent of earlier reviews.'
+   }
    $('makeRun').onclick=async e=>{
      const submit=e.currentTarget
      submit.disabled=true
      try{
-       const r=await fetch('/api/runs',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(draft)})
+       const r=await fetch('/api/runs',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({...draft,stock})})
        const data=await r.json()
+       if(r.status===409)$('practice').hidden=false
        if(!r.ok)throw Error(data.error)
        location.assign('?run#'+data.key)
-     }catch{
-       $('error').textContent='Could not save this plan. Check the server and try again.'
+     }catch(err){
+       $('error').textContent=err.message
        submit.disabled=false
      }
    }

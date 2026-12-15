@@ -1,12 +1,14 @@
-REHOME 0.3.0 on Daytona CPU with Node 22.24.0
+REHOME 0.4.0 on Daytona CPU with Node 22.24.0
 Chromium with software rendering, fictional data, no user trial
 
 Listings, availability, donation filter, search, persistence and undo passed
 Budget, delivery fees, vehicle swaps, trip selector and driver itinerary passed
 Three views at five widths passed
 Offline file and two-way navigation passed
-Driver and coordinator links, cancellation after one stop passed
-Two trips, four deliveries and saved progress after reload passed
+Shared reservation and approval gate OK
+Four household receipts and route lock OK
+Missed stop, single retry and reload OK
+Duplicate prevention, decline, withdrawal and cancellation OK
 3D mounted
 Decline and direct delivery passed
 Three-stop handoff passed
@@ -19,11 +21,11 @@ Independent approval Willow
 Owner and recipient reopened completed plan
 Private mobile links, consent, delivery and exit passed
 
-# tests 509
+# tests 518
 # suites 0
-# pass 509
+# pass 518
 # fail 0
 # cancelled 0
 # skipped 0
 # todo 0
-# duration_ms 728.98922
+# duration_ms 877.501785

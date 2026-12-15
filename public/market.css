@@ -112,3 +112,25 @@
 #stopDialog form{margin-top:16px}
 #runActions{flex-wrap:wrap}
 .market .dispatchStart{font-size:14px}
+
+#reviews{margin:20px 0}
+#reviews .panel{overflow-wrap:anywhere}
+#reviews .reserve,.oneOffer{max-width:565px;margin:20px auto}
+.reserve>*{margin:12px 0!important}
+.reviewBar,.actions04{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.reviewBar{padding:18px 22px;background:#133f35;color:white;border-radius:17px;margin-bottom:20px}
+.market .reviewBar h2{color:white}
+.reviewBar button{margin-left:auto;background:#fff;color:var(--ink)}
+.reviewBar button:disabled{opacity:.55;cursor:default}
+.actions04:not(:empty){margin-top:14px}
+.receipt .row{margin:6px 0;gap:15px;align-items:center}
+.receipt .badge{background:#faf0de;color:#905022;padding:5px 12px;border-radius:30px;font-size:12px}
+.receipt .badge.accepted{background:#ddf0e5;color:#16543b}
+.receipt small{display:block;color:var(--muted);margin-top:2px}
+.receipt .pieces{border-block:1px solid #dee4df;padding:6px 0;margin:15px 0}
+.pieces .row{margin:10px 0}
+.pieces .row>b{white-space:nowrap;color:#226248}
+.receipt .offerTotal{margin-top:12px;font-size:19px}
+.receipt .changed{color:var(--rust)}
+.market .receipt button{max-width:100%;white-space:normal;overflow-wrap:anywhere}
+@media(max-width:650px){#runActions{width:100%}#reviews .requestGrid{grid-template-columns:1fr}.reviewBar button{width:100%}.receipt .row h2{font-size:23px}}

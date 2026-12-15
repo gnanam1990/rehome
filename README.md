@@ -11,11 +11,17 @@ After starting the server, open [Furniture market](http://localhost:3200/?market
 1. Put a listing on hold and see who loses a match. Undo the change or add a replacement.
 2. In **Households**, choose **Edit needs**. Lower a budget or change the maximum dimensions. Check which requests are still open and why. A donated piece still incurs the delivery fee.
 3. In **Delivery**, compare the cargo bike, van and truck. Check the matched count as well as distance. The bike can carry only six of the nine requested pieces in this sample. Select a trip to inspect its load and stops.
-4. Choose **Create driver run** and **Save run**. Keep the coordinator link private. Open the driver link in another browser and confirm the first stop. Reload the coordinator view, then finish the trip or cancel the outstanding stops.
+4. With the server running, choose **Review with households** and **Save inventory**. Keep the coordinator link private. Open it in two tabs and choose **Reserve matches** in one. Both coordinators now see the same offers.
+5. Copy each household link into a separate browser profile. Review the dimensions, furniture subtotal and delivery cost. Try declining one offer. Accepted bundles stay put. If another offer changes, the old link expires and the coordinator must share the updated one.
+6. Once every offer has a response and at least one family has agreed, choose **Create approved route**. Open the driver link in another browser. Mark a stop missed and finish the others. As coordinator choose **Replan missed stops**. The same driver link now shows the remaining cargo.
 
-![Van loads and delivery order](evidence/routes.jpg)
+![Household decisions](evidence/reviews.jpg)
 
-The market saves edits in your browser. A saved run is a separate snapshot on the server. Further edits to the market leave that run unchanged. [Drivers](evidence/driver.jpg) see the delivery labels, route and cargo without household budgets or prices. The links last 24 hours. Anyone holding one can act in its role. Use fictional labels. The market has no reservation or household approval step yet.
+<img src="evidence/offer.jpg" width="300" alt="Maple can accept or decline the $58 offer"> <img src="evidence/driver.jpg" width="300" alt="Driver can confirm a stop or mark it missed">
+
+[See the two simulated van trips](evidence/routes.jpg). The market saves edits in the browser. Each server snapshot represents a separate practice inventory. Only coordinators sharing that inventory coordinate reservations. Starting a separate simulation creates independent stock. Later browser edits leave the saved offers unchanged. The server discards stale updates. Check the latest offer before retrying.
+
+Anyone with a link can act in its role. The coordinator can copy invitations. A household can withdraw until route creation. Drivers see delivery labels, grid locations and cargo dimensions. Keep links private, use fictional names and save the coordinator URL before closing it. Links last 24 hours. Expired snapshots are cleared when new ones are created. Offline mode supports planning only.
 
 ## Try the three-home exchange
 
@@ -62,6 +68,6 @@ The desk organizer and household URLs are bearer links. Anyone with a link can a
 
 [Results](evidence/results.txt) include 488 generated width and opt-out cases compared with an independent brute-force search, 80 small market scenarios checked against exhaustive assignments, a 12-piece case, and consent, persistence, delivery, fallback and access tests. Browser checks used Chromium with software rendering. These are simulated scenarios. No household outcomes are claimed.
 
-Built with Codex and Fireworks Nexus Auto. Nexus drafted the test oracle, replacement-size helper, role-specific commands and views, and the shortest grid loop in [route.mjs](src/route.mjs). We reviewed and integrated those modules, corrected a duplicate assignment edge case in the test oracle and added withdrawal handling. The primary Codex session developed the household matching, trip grouping, interface, 3D rooms, persistence and remaining tests. The earlier Luma prototype is separate.
+Built with Codex and Fireworks Nexus Auto. Nexus drafted the test oracle, replacement-size helper, role-specific commands and views, the [household receipt](src/receipt.mjs), and the shortest grid loop in [route.mjs](src/route.mjs). We reviewed and integrated those modules, corrected a duplicate assignment edge case in the test oracle and added withdrawal handling. The primary Codex session developed the household matching, trip grouping, interface, 3D rooms, persistence and remaining tests. The earlier Luma prototype is separate.
 
 [Buildathon notes](docs/BUILDATHON.md) · [Roadmap](docs/NEXT.md)

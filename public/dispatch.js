@@ -1,3 +1,4 @@
+import {review} from './reviews.js'
 import {streetMap} from './art.js'
 const $=id=>document.getElementById(id)
 const key=location.hash.slice(1)
@@ -9,7 +10,7 @@ document.body.innerHTML=`<header><div class="wrap top">${logo}<b id="mode">Openi
 <main class="wrap">
 <div class="market-title"><div><div class="eyebrow">OAK PARK &nbsp; / &nbsp; DISPATCH</div><h1 id="runTitle">Delivery run</h1><p id="instructions"></p></div>
 <div class="tools" id="runActions"></div></div>
-<p id="runMessage" role="status"></p>
+<p id="runMessage" role="status"></p><section id="reviews" hidden></section>
 <div class="layout dispatch" id="board" hidden><div class="map">
  <div class="row"><b id="tripNumber"></b><small id="van"></small></div>
  <div id="streets"></div>
@@ -18,9 +19,9 @@ document.body.innerHTML=`<header><div class="wrap top">${logo}<b id="mode">Openi
  <div id="tasks"></div><div id="next"></div></aside>
 </div>
 <footer>Simulated delivery · Private links expire 24 hours after creation. No vehicle is dispatched.</footer>
-<dialog id="stopDialog"><h2>Cancel the remaining stops?</h2>
+<dialog id="stopDialog"><h2>Cancel the rest of this plan?</h2>
 <p>Completed stops stay recorded. The driver won’t be able to confirm any further deliveries.</p>
-<form method="dialog" class="row"><button class="subtle">Keep route</button><button id="cancelRun">Cancel remaining stops</button></form></dialog>
+<form method="dialog" class="row"><button class="subtle">Keep plan</button><button id="cancelRun">Confirm cancellation</button></form></dialog>
 </main>`
 
 function label(parent,tag,text,cls=''){
@@ -30,17 +31,26 @@ function label(parent,tag,text,cls=''){
  parent.append(el)
  return el
 }
+async function copy(url,role){
+ try{
+   await navigator.clipboard.writeText(url)
+   $('runMessage').textContent=role+' link copied. Keep it private.'
+ }catch{window.prompt('Copy link for '+role,url)}
+}
 let latest=-1,writing=false,ended=false
 function paint(run){
  if(run.rev<=latest)return
  latest=run.rev
+ $('board').hidden=true
+ $('reviews').hidden=true
+ if(!run.stops)return review(run,update,copy)
  const {completed,stops,trips,cancelled}=run
- const owner=run.role==='owner',complete=completed===stops.length
+ const owner=run.role==='owner',complete=run.phase==='done',missed=run.phase==='missed'
  ended=complete||cancelled
  $('board').hidden=false
  $('mode').textContent=owner?'Coordinator':'Driver'
- $('runTitle').textContent=cancelled?'Run cancelled':complete?'All stops confirmed':owner?'Track the handoffs':'Your delivery route'
- $('instructions').textContent=ended?'This run is closed. Confirmed handoffs are saved.':owner?
+ $('runTitle').textContent=cancelled?'Run cancelled':complete?'All stops confirmed':missed?'Missed deliveries':owner?'Track the handoffs':'Your delivery route'
+ $('instructions').textContent=missed&&!cancelled?'Return the undelivered pieces to the depot. The coordinator can plan another trip for just those pieces.':ended?'This run is closed. Confirmed handoffs are saved.':owner?
  'Keep your address bar private. Copy the driver link below to share this fixed route.':
  'Check each delivery before confirming it. Return to the depot between trips.'
  const current=stops[Math.min(completed,stops.length-1)].trip
@@ -50,7 +60,7 @@ function paint(run){
  $('van').textContent=run.vehicle+' · '+batch.weight+' kg · '+batch.litres+' L'
  $('streets').innerHTML=streetMap(homes,[{order:homes.map(h=>h.id)}],0)
  $('cargo').textContent='Depot → '+homes.map(h=>h.name).join(' → ')+' → Depot'
- $('progress').textContent=completed+' of '+stops.length+' delivered'
+ $('progress').textContent=run.delivered+' delivered · '+run.missed+' missed'
  $('completion').style.width=(100*completed/stops.length)+'%'
  for(const id of ['runActions','tasks','next'])$(id).replaceChildren()
  let last=-1,n=0
@@ -58,21 +68,23 @@ function paint(run){
    if(last!==s.trip){last=s.trip;n=0;label($('tasks'),'p','Trip '+(s.trip+1)+' · from depot','triplabel')}
    n++
    const article=label($('tasks'),'article','','stop'+(!ended&&i===completed?' active':''))
-   label(article,'span',i<completed?'✓':String(n))
+   label(article,'span',s.missed?'×':i<completed?'✓':String(n))
    const body=label(article,'div','')
-   label(body,'b',s.name+(i<completed?' · Done':cancelled?' · Cancelled':i===completed?' · Next':''))
+   label(body,'b',s.name+(s.missed?' · Missed':i<completed?' · Done':cancelled?' · Cancelled':i===completed?' · Next':''))
    for(const item of s.items)label(body,'p',item.name+' · '+[item.width,item.depth,item.height].join(' × ')+' cm')
  }
  if(ended)return
  if(owner){
    label($('runActions'),'button','Cancel run','subtle').onclick=()=>$('stopDialog').showModal()
+   if(missed)label($('runActions'),'button','Replan missed stops').onclick=()=>update('retry')
    label($('runActions'),'button','Copy driver link').onclick=async()=>{
      try{await navigator.clipboard.writeText(address(run.driver));$('runMessage').textContent='Private driver link copied.'}
      catch{window.prompt('Copy driver link',address(run.driver))}
    }
- }else{
+ }else if(!missed){
    const b=label($('next'),'button','Confirm '+stops[completed].name+' delivery')
    b.onclick=()=>update('confirm')
+   if(!run.legacy)label($('next'),'button','Mark stop missed','subtle').onclick=()=>update('miss')
  }
 }
 async function update(action){
@@ -84,10 +96,11 @@ async function update(action){
      body:action?JSON.stringify({action,rev:latest}):undefined})
    const reply=await r.json()
    if(!r.ok){
-     if([401,404].includes(r.status)){
-       ended=true;$('board').hidden=true;$('runActions').replaceChildren()
+     if([401,404,410].includes(r.status)){
+       ended=true;$('board').hidden=true;$('reviews').replaceChildren();$('runActions').replaceChildren()
        $('mode').textContent='Run closed'
      }
+     if(r.status===409)queueMicrotask(()=>update())
      $('runMessage').textContent=reply.error
      return
    }
