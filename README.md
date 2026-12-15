@@ -1,28 +1,44 @@
-# REHOME · One desk, three homes
+# REHOME
 
-A volunteer coordinating furniture donations can help a family even when the donated desk is too big for its room. This prototype uses a chain of voluntary exchanges. Everyone who already had a desk keeps a usable one. The additional household gets the smallest desk.
+Willow has room for a 100 cm desk. The only donation is 140 cm wide. Maple can take it and pass a 120 cm desk to Birch. Birch can then offer its 100 cm desk to Willow.
 
-## Try it
-Open dist/REHOME.html in a WebGL2 browser. It is a self-contained file after the build. The prototype has no external service or key requirement at runtime. Use the Current and Proposed controls, drag a room to rotate it, and edit the donated desk dimensions. The character of a room and furniture finishes are illustrative.
+A furniture bank can compare that proposal with a direct donation, see all three rooms in 3D, and collect each household’s decision before sending a van. In this fictional example, one donation makes **one additional workspace** possible.
 
-1. Leave the 140 × 60 cm desk in place and choose Review handoffs. View each affected household's offer.
-2. Accept as Maple, Birch and Willow. Confirm each simulated stop. Maple gets the new desk and releases its 120 cm desk. Birch takes that one, freeing its 100 cm desk for Willow.
-3. Reset. Decline as Birch. The existing allocations stand. Try the suggested size for a different donation suitable for Willow.
-4. Try 150 × 70 cm. The engine recommends a different desk of at most 140 × 65 for this sample. A 95 × 55 desk works directly with no exchanges.
+![Three proposed workspaces](evidence/overview.jpg)
 
-## Build and verification
-Node 22, npm, Three.js, esbuild. Run npm ci, npm test, npm run build, then npm start for an HTTP preview on port 3200. Source edits require a rebuild. The prebuilt HTML is included in the private milestone archive. The Three.js MIT notice is embedded in it.
+## Run the demo
 
-The solver uses memoized assignment over up to seven households and eight desks. It prioritizes homes served, then fewer changes to existing owners, then less unused width. Fixed orientation, positive whole cm dimensions, at most one desk per household. The route follows ownership of outgoing items. It is a handoff sequence, not a road-distance optimizer.
+Use Node 22.13 or later with npm. Tested on Node 22.24.0. The shared server uses the built-in SQLite module, which emits an experimental warning on this Node release.
 
-The test suite compares 61 widths and 8 opt-out sets to a separate brute-force search and covers consent, input errors, fallback dimensions and delivery order. Desktop and mobile previews in evidence/ use fictional scenarios. A simulated approval is not evidence of real household consent. Refreshing clears the single-browser session. No private addresses, messages, transactions or live dispatch.
+~~~sh
+npm ci
+npm test
+npm run build
+npm start
+~~~
 
-## Buildathon and AI assistance
-Created for the Fireworks Ultra-fast Buildathon. Codex with Fireworks Nexus Auto generated the proposed regression oracle and the replacement-dimension module, reviewed and integrated in test/exhaustive.test.mjs and src/suggest.mjs. We corrected handling of desks already assigned to locked households in the test oracle. The main solver, interface, scene and workflow were authored using the primary Codex session. No model is needed to compute an allocation. The Luma prototype is separate. This is a new codebase. No private dashboard proof belongs here.
+Open [localhost on port 3200](http://localhost:3200/). Rebuild after client changes. For the single-person simulation, you can also open the built file `dist/REHOME.html` offline in a WebGL2 browser. No AI key or dedicated GPU is required to run the app.
 
-## Next validation
-Test the workflow with a furniture-bank volunteer. Check how often they have measurements and prior willingness to swap. Before a field trial add independent invitations, expiry and consent withdrawal, durable reservations, eligibility and condition checks, budget and transport windows. Do not treat a width/depth match as a doorway or delivery guarantee.
+## Try a handoff
 
-![Three rooms in the proposed exchange](evidence/overview.jpg)
+1. Switch between **Current** and **Proposed**. Drag a room to rotate it. The measurements describe the desk and available space in centimetres.
+2. Use **Review handoffs** to play every role in the simulation. To coordinate across browsers instead, choose **Start shared plan** first. Save the resulting organizer URL privately and then choose **Review handoffs**.
+3. Copy each household’s link into a separate browser profile. Each link shows only that household’s part of the exchange. Accept or decline. The organizer’s view refreshes while open. A household can withdraw before the first delivery.
+4. If everyone agrees, confirm each stop in order. Close the tab or restart the server, then reopen the saved link to check progress.
+5. Try declining as Birch. The original desks stay put and earlier approvals clear. Try the suggested 100 cm desk as a different donation. Willow can receive it directly. New review rounds replace earlier invites.
 
-[Event and development notes](docs/BUILDATHON.md)
+<img src="evidence/invite.jpg" width="310" alt="Maple sees its incoming and outgoing desks and can accept or decline">
+
+## How the prototype works
+
+The solver memoizes assignments for up to seven households and eight desks. It maximizes homes served, minimizes exchanges, then minimizes unused width. The demo uses three fixed rooms and editable donation dimensions. It checks width and depth in a fixed orientation. Doorways, condition, loading and driving distances need separate checks. Delivery is recorded manually in exchange order. No messages or transport bookings are sent.
+
+The organizer and household URLs are bearer links. Anyone with a link can act in that role. The organizer can see the invitations. This is not identity verification. The server stores state and hashed link identifiers under `private/`. Links expire seven days after creation and expired records are removed on new plan creation. A stale response cannot replace a newer revision. Use fictional data and a trusted environment. Keep links out of screenshots and use HTTPS on a remote host.
+
+## Verification and development
+
+[Results](evidence/results.txt) include 488 generated width and opt-out cases compared with an independent brute-force search, plus consent, persistence, delivery, fallback and access tests. Browser checks used Chromium with software rendering. These are simulated scenarios. No household outcomes are claimed.
+
+Built with Codex and Fireworks Nexus Auto. Nexus drafted the test oracle, replacement-size helper and role-specific commands and views. We reviewed and integrated those modules, corrected a duplicate assignment edge case in the test oracle and added withdrawal handling. The primary Codex session developed the solver, interface, 3D rooms, persistence and remaining tests. The earlier Luma prototype is separate.
+
+[Buildathon notes](docs/BUILDATHON.md) · [Roadmap](docs/NEXT.md)

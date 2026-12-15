@@ -51,3 +51,14 @@ test('no room, unsafe dimensions, duplicate consent and stale edits',()=>{
  const q=act(p,'yes',{home:'A'})
  assert.throws(()=>act(q,'yes',{home:'A'}))
 })
+
+test('withdrawal is allowed until the first stop and clears every consent',()=>{
+ let s=act(initial(),'request')
+ for(const home of ['A','B','C'])s=act(s,'yes',{home})
+ const before=act(s,'withdraw',{home:'A'})
+ assert.deepEqual(before.locked,['A'])
+ assert.deepEqual(before.approved,[])
+ assert.equal(before.phase,'draft')
+ assert.throws(()=>act(before,'deliver'))
+ assert.throws(()=>act(act(s,'deliver'),'withdraw',{home:'C'}))
+})

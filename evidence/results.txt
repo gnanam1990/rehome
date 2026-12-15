@@ -1,15 +1,23 @@
-Private simulation on Daytona CPU, Chromium software rendering. No user trial.
+Daytona CPU, Chromium software rendering. Fictional data. No user trial.
+
 3D mounted
 Decline and direct delivery passed
 Three-stop handoff passed
 Mobile form passed
 Offline HTML passed, no browser errors
 
-# tests 492
+Owner created a plan and copied three distinct links
+Independent approval Maple
+Independent approval Birch
+Independent approval Willow
+Owner and recipient reopened completed plan
+Private mobile links, consent, delivery and exit passed
+
+# tests 495
 # suites 0
-# pass 492
+# pass 495
 # fail 0
 # cancelled 0
 # skipped 0
 # todo 0
-# duration_ms 357.797133
+# duration_ms 493.217706

@@ -41,6 +41,9 @@ export function transition(s,msg){
    return {...next,width,depth}
  }
  if(action==='request'&&s.phase==='draft'&&route.length)return {...next,phase:'pending'}
+ if(action==='withdraw'&&['pending','ready'].includes(s.phase)&&s.approved.includes(home)){
+   return {...next,phase:'draft',locked:[...s.locked,home],approved:[]}
+ }
  if(s.phase==='pending'&&route.some(t=>t.to===home)&&!s.approved.includes(home)){
    if(action==='no')return {...next,phase:'draft',locked:[...s.locked,home],approved:[]}
    if(action==='yes'){

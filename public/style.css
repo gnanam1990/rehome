@@ -67,3 +67,17 @@ canvas{grid-column:1;grid-row:1/3;height:155px}
 .buttons button{padding:7px 10px;font-size:12px}
 #action{margin-top:14px;gap:12px}#action>button{width:100%}footer{flex-wrap:wrap;gap:2px}
 }
+
+[hidden]{display:none!important}
+.tools{display:flex;align-items:center;gap:10px}
+#connect{padding:10px 14px;font-size:13px}
+#connect:disabled{opacity:1;background:#e2ede1;color:#274836}
+#houses.single{display:block;width:min(420px,100%)}
+#houses.single .meta{font-weight:600}
+main:has(.single){max-width:720px}
+#action.response{align-items:start}
+.response .buttons{margin-top:6px}
+.response .buttons .alt{border:1px solid #cbd2ca}
+.response p{max-width:390px}
+@media(max-width:1000px){#steps{display:none}}
+@media(max-width:520px){.tools{gap:5px}.tools button,#connect{font-size:11px;padding:8px}.logo{font-size:22px}.logo svg{width:26px}}

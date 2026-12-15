@@ -9,23 +9,23 @@
 <header><div class="wrap top">
 <div class="logo"><svg viewBox="0 0 42 42" aria-hidden="true"><path d="M5 21 21 7l16 14v14H25V24h-8v11H5Z" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round"/><path d="m27 7 8 1-1 8" stroke="#cf643e" stroke-width="4" fill="none"/></svg>rehome</div>
 <div id="steps"><span>01 &nbsp; Match</span><span>02 &nbsp; Consent</span><span>03 &nbsp; Delivery</span></div>
-<button id="reset" aria-label="Reset demo" class="subtle">↺ &nbsp; Reset demo</button>
+<div class="tools"><button id="connect" hidden>Start shared plan</button><button id="reset" aria-label="Reset demo" class="subtle">↺ &nbsp; Reset demo</button></div>
 </div></header>
 <main class="wrap">
-<div class="intro"><div><div class="eyebrow">OAK PARK &nbsp; / &nbsp; COMMUNITY FURNITURE BANK</div>
+<div class="intro" id="intro"><div><div class="eyebrow">OAK PARK &nbsp; / &nbsp; COMMUNITY FURNITURE BANK</div>
 <h1 id="headline">One desk, three homes.</h1>
 <p id="summary" aria-live="polite"></p></div>
 <div id="switch" role="group" aria-label="Compare layouts"><button id="now">Current</button><button id="proposed">Proposed</button></div></div>
-<section class="scene" aria-label="Three households">
+<section class="scene" id="scene" aria-label="Three households">
 <div id="houses"></div>
 </section>
 <div id="live" role="status"></div>
 <section id="action"></section>
-<footer><span>Interactive simulation · No real messages or bookings</span><button class="subtle" id="method">How matching works &nbsp; ↗</button></footer>
+<footer><span id="info">Interactive simulation · No real messages or bookings</span><button class="subtle" id="method">How matching works &nbsp; ↗</button></footer>
 <dialog id="explain"><form method="dialog"><button class="subtle">Close ×</button></form>
 <h2>How we match desks</h2><p>Each desk must fit the available width and depth in centimetres. We keep existing owners furnished and never give the same desk to two homes.</p>
 <p>First we maximise the number of homes with a desk. Then we minimise swaps. We use the least unused width to break remaining ties.</p>
-<p>In this demo, you play each household. A refusal protects that household’s current setup and cancels earlier approvals. Each stop is simulated only after everyone involved agrees.</p>
+<p>In the offline demo you play every role. In shared mode each household answers through a private link and can withdraw before the first stop. A refusal protects that household’s setup and clears earlier approvals.</p>
 <p>Illustrations show a proposed layout. Check doorways, access and condition separately before a real move.</p></dialog>
 <script>/*bundle*/</script>
 </body></html>

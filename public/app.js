@@ -1,8 +1,10 @@
+import {shared,connect,copyLink,request,address,householdView} from './share.js'
 import {initial,transition,snapshot} from '../src/plan.mjs'
 import {roomView} from './rooms.js'
 const $=id=>document.getElementById(id)
-let state=initial(), preview=true
+let state=initial(), preview=true, remote=null, submit, showHousehold
 const nodes=[]
+function mount(){
 for(let i=0;i<3;i++){
  const el=document.createElement('article')
  el.className='house'
@@ -15,6 +17,7 @@ for(let i=0;i<3;i++){
  }
  nodes.push({meta:el.firstChild,caption:el.lastChild,view})
 }
+}
 function button(node,label,handler,kind='',disabled=false){
  const btn=document.createElement('button')
  btn.textContent=label;btn.onclick=handler;btn.className=kind;btn.disabled=disabled
@@ -22,6 +25,7 @@ function button(node,label,handler,kind='',disabled=false){
  return btn
 }
 function act(action,data={}){
+ if(shared)return submit(action,data)
  try{
    state=transition(state,{rev:state.rev,action,...data})
    preview=['draft','pending'].includes(state.phase)
@@ -30,12 +34,13 @@ function act(action,data={}){
 }
 const measure=d=>d.width+' × '+d.depth+' cm'
 function render(){
- const s=snapshot(state),{phase,plan,route,actual}=s
+ const s=remote||snapshot(state),{phase,plan,route,actual}=s
  const draft=phase==='draft',pending=phase==='pending',done=phase==='complete'
  const byId=id=>s.items.find(item=>item.id===id)
  const house=id=>s.homes.find(h=>h.id===id)?.name||'Donor'
  const k=route.length
- $('reset').disabled=phase==='delivering'
+ if(!shared)$('reset').disabled=phase==='delivering'
+ if(!shared)$('connect').disabled=!draft
  $('live').textContent=s.locked.length?'Opted out: '+s.locked.map(house).join(', ')+'. Their desks stay put.':''
  $('steps').querySelectorAll('span').forEach((a,i)=>a.classList.toggle('active',i===(draft?0:pending?1:2)))
  $('headline').textContent=done?'Three homes, three desks.':pending?'Everyone gets a say.':!draft?'Follow the handoffs.':!k?'No match this time.':k===3?'One desk, three homes.':k===2?'One swap, two homes.':'A direct match.'
@@ -66,12 +71,14 @@ function render(){
    caption.append(detail)
    if(pending&&step>=0&&!agreed&&preview){
      const choices=document.createElement('div');choices.className='buttons'
-     for(const [label,cmd] of [['Accept','yes'],['Decline','no']]){
+     if(shared)button(choices,'Copy '+h.name+' link',()=>copyLink(s.invites[h.id]))
+     else for(const [label,cmd] of [['Accept','yes'],['Decline','no']]){
        button(choices,label,()=>act(cmd,{home:h.id}),cmd==='no'?'alt':'').setAttribute('aria-label',label+' for '+h.name)
      }
      caption.append(choices)
    }
  })
+ if(shared&&pending)$('summary').textContent='Send each private link to its household. Any decline cancels the current proposal.'
  const box=$('action')
  function describe(over,title,body){
     box.innerHTML='<div><div class="eyebrow">'+over+'</div><h2>'+title+'</h2><p>'+body+'</p></div>'
@@ -96,7 +103,7 @@ function render(){
        if(width!==state.width||depth!==state.depth)act('offer',{width,depth})
      }
      field.onkeydown=e=>{if(e.key==='Enter')update()}
-     field.oninput=()=>{btn.textContent='Update match →';btn.disabled=false;btn.onclick=update}
+     field.oninput=()=>{if(!shared)$('connect').disabled=true;btn.textContent='Update match →';btn.disabled=false;btn.onclick=update}
      holder.append(field);fields.append(holder)
    }
    box.append(fields)
@@ -106,7 +113,7 @@ function render(){
    if(!preview)button(box,'View proposal',()=>{preview=true;render()},'subtle',preview)
  }else if(done){
    describe('DELIVERY COMPLETE','One more workspace',route.map(t=>house(t.from)).concat('Willow').join(' → '))
-   button(box,'Try another donation',()=>act('reset'))
+   if(!shared)button(box,'Try another donation',()=>act('reset'))
  }else{
    const stop=route[s.stops]
    const pickup=byId(s.homes.find(h=>h.id===stop.to).current)
@@ -118,4 +125,44 @@ $('reset').onclick=()=>act('reset')
 $('now').onclick=()=>{preview=false;render()}
 $('proposed').onclick=()=>{preview=true;render()}
 $('method').onclick=()=>$('explain').showModal()
-render()
+
+if(shared){
+ $('intro').hidden=$('scene').hidden=$('action').hidden=true
+ $('reset').textContent='Exit plan'
+ $('reset').setAttribute('aria-label','Exit plan')
+ $('reset').onclick=()=>location.assign(location.pathname)
+ $('connect').hidden=false
+ $('connect').disabled=true
+ $('connect').textContent='Opening…'
+ $('info').textContent='Private demo link · Expires in 7 days · No transport bookings'
+ submit=connect(s=>{
+   $('intro').hidden=$('scene').hidden=$('action').hidden=false
+   if(s.role==='owner'){
+     if(!nodes.length)mount()
+     state=remote=s
+     preview=['draft','pending'].includes(s.phase)
+     render()
+     $('info').textContent='Keep this organizer URL private · Save it to reopen the plan'
+   }else{
+     showHousehold??=householdView(submit)
+     showHousehold(s)
+   }
+ })
+}else{
+ mount()
+ render()
+ if(location.protocol!=='file:'){
+   $('connect').hidden=false
+   $('connect').onclick=async()=>{
+     $('connect').disabled=true
+     try{
+       const {key}=await request({width:state.width,depth:state.depth},true)
+       location.replace(address(key))
+       location.reload()
+     }catch{
+       $('connect').disabled=false
+       $('live').textContent='Shared plans need a running REHOME server. You can still try the simulation.'
+     }
+   }
+ }
+}
