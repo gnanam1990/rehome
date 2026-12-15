@@ -29,7 +29,7 @@ export function createApp(path){
      res.end(JSON.stringify(data))
    }
    try{
-     if(req.method==='GET'&&['/','/REHOME.html'].includes(req.url)){
+     if(req.method==='GET'&&['/','/REHOME.html'].includes(req.url.split('?')[0])){
        const content=await readFile(new URL('../dist/REHOME.html',import.meta.url))
        res.writeHead(200,{'Content-Type':'text/html; charset=utf-8'})
        return res.end(content)

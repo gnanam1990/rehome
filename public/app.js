@@ -127,6 +127,7 @@ $('proposed').onclick=()=>{preview=true;render()}
 $('method').onclick=()=>$('explain').showModal()
 
 if(shared){
+ document.querySelector('.market-link').hidden=true
  $('intro').hidden=$('scene').hidden=$('action').hidden=true
  $('reset').textContent='Exit plan'
  $('reset').setAttribute('aria-label','Exit plan')
