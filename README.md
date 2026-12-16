@@ -8,6 +8,10 @@ REHOME helps a furniture bank decide who can use each piece and how to deliver i
 
 After starting the server, open [Furniture market](http://localhost:3200/?market). The sample matches all nine requests across four homes for $134, including a $4 delivery fee per item. Sending the van out and back for each piece would take 90 grid blocks. Sharing the load takes **two trips and 32 blocks** on this simulated map.
 
+**Try a donor pickup.** Edit the Pine study desk, choose **Awaiting pickup** and enter 09:00 to 10:00. Add an optional backup from 13:00 to 14:00. Save to see eight matches instead of nine. When the desk arrives, choose **Collected from donor** to restore the ninth match. Holds still apply.
+
+Pickup windows describe one simulated local day. Times are saved in this browser. Shared reviews snapshot availability when created and omit donor times. Editing the market does not change an existing review or book a real collection.
+
 1. Put a listing on hold and see who loses a match. Undo the change or add a replacement.
 2. In **Households**, choose **Edit needs**. Lower a budget or change the maximum dimensions. Check which requests are still open and why. A donated piece still incurs the delivery fee.
 3. In **Delivery**, compare the cargo bike, van and truck. Check the matched count as well as distance. The bike can carry only six of the nine requested pieces in this sample. Select a trip to inspect its load and stops.

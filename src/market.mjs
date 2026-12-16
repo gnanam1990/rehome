@@ -1,3 +1,4 @@
+import {validatePickup,isReady} from './pickup.mjs'
 import {shortestLoop} from './route.mjs'
 
 export const categories=['desk','chair','shelf','lamp']
@@ -47,6 +48,7 @@ export function validate({homes,items,vehicle,fee}){
    valid(Array.isArray(h.needs)&&new Set(h.needs).size===h.needs.length&&h.needs.every(n=>categories.includes(n)),'Check requested items.')
  }
  for(const d of items){
+   if(Object.hasOwn(d,'pickup'))validatePickup(d.pickup)
    valid(whole(d.weight,1,1000)&&whole(d.height,1,400)&&whole(d.price),'Invalid weight, height or price.')
    valid(typeof d.available==='boolean'&&categories.includes(d.kind),'Invalid stock or category.')
  }
@@ -62,7 +64,7 @@ function bundles(h,s){
  for(const kind of h.needs){
    const n=choices.length
    s.items.forEach((d,i)=>{
-     if(d.kind!==kind||!d.available||!fits(d,h)||!loadable(d,vehicles[s.vehicle]))return
+     if(d.kind!==kind||!isReady(d)||!fits(d,h)||!loadable(d,vehicles[s.vehicle]))return
      for(let j=0;j<n;j++){
        const b=choices[j],cost=b.cost+d.price+s.fee
        if(cost<=h.budget)choices.push({mask:b.mask|(1<<i),cost,count:b.count+1})
@@ -74,6 +76,8 @@ function bundles(h,s){
 
 function reason(h,kind,s,chosen){
  let pool=s.items.filter(d=>d.available&&d.kind===kind)
+ if(pool.length&&!pool.some(isReady))return 'pickup'
+ pool=pool.filter(isReady)
  if(!pool.length)return 'stock'
  pool=pool.filter(d=>fits(d,h))
  if(!pool.length)return 'space'

@@ -1,4 +1,5 @@
 import {match,makeTrips,vehicles} from './market.mjs'
+import {isReady} from './pickup.mjs'
 import {failure} from './shared.mjs'
 
 const check=(ok,message='This plan has changed. Refresh and try again.')=>{
@@ -12,7 +13,8 @@ export function draft(input){
  if(!match(input).matches.length)throw failure(400,'Match at least one piece.')
  return {phase:'draft',vehicle,fee,offers:[],completed:0,delivered:0,missed:0,
   homes:homes.map(h=>choose(h,'id name needs x y width depth budget')),
-  items:items.map(i=>choose(i,'id name kind price width depth height weight available'))}
+  // Snapshot readiness without disclosing the donor's schedule.
+  items:items.map(i=>({...choose(i,'id name kind price width depth height weight'),available:isReady(i)}))}
 }
 
 // Keep accepted bundles intact. Retire a pending link if its contents change.

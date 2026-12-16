@@ -1,4 +1,5 @@
 import {sample,validate,categories,vehicles,match,makeTrips} from '../src/market.mjs'
+import {isReady} from '../src/pickup.mjs'
 import {picture,streetMap} from './art.js'
 
 const $=s=>document.getElementById(s)
@@ -6,7 +7,7 @@ const clean=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceA
 const cap=s=>s[0].toUpperCase()+s.slice(1)
 const cash=n=>'$'+n.toLocaleString('en-US')
 const storage='rehome.neighbourhood.1'
-const reasons={stock:'No available listing',space:'Too wide or deep',van:'Too large for vehicle',budget:'Over remaining budget',allocated:'Assigned to another home'}
+const reasons={pickup:'Awaiting donor pickup',stock:'No available listing',space:'Too wide or deep',van:'Too large for vehicle',budget:'Over remaining budget',allocated:'Assigned to another home'}
 const logo=document.querySelector('.logo').outerHTML
 let state=sample(),query='',category='all',tab='inventory',trip=0,plan,trips,history=[],notice=''
 try{
@@ -49,7 +50,6 @@ function bar(value,limit){
 }
 const nextTab=(key,label)=>'<button class="textlink" data-tab="'+key+'">'+label+' →</button>'
 const buttons=(action,k,label,cls='subtle')=>'<button class="'+cls+'" data-action="'+action+'" data-index="'+k+'">'+label+'</button>'
-const offered=()=>state.items.filter(d=>d.available)
 function household(h,i,full){
  const list=plan.matches.filter(m=>m.home.id===h.id)
  const unmet=plan.missing.filter(m=>m.home.id===h.id)
@@ -72,7 +72,7 @@ function settings(){
 }
 function cards(){
  const visible=state.items.map((d,i)=>[d,i]).filter(([d])=>{
-   if(category==='free'&&(d.price||!d.available))return false
+   if(category==='free'&&(d.price||!isReady(d)))return false
    if(!['all','free'].includes(category)&&category!==d.kind)return false
    return (d.name+' '+d.kind).toLowerCase().includes(query.trim().toLowerCase())
  })
@@ -81,8 +81,9 @@ function cards(){
    return `<article class="stock ${d.available?'':'paused'}">
     <button data-action="edit" data-index="${i}" class="open" aria-label="Edit ${clean(d.name)}">${picture(d)}
     <span class="tag">${d.available?d.price?cash(d.price):'Free':'On hold'}</span>
-    <span class="description"><b>${clean(d.name)}</b><small>${px(d)} · ${d.weight} kg</small></span></button>
-    <div class="itemFoot"><span>${assignment?'→ '+clean(assignment.home.name):d.available?'Available':'Unavailable'}</span>
+    <span class="description"><b>${clean(d.name)}</b><small>${px(d)} · ${d.weight} kg</small>
+    ${d.pickup?`<small class="pickupNote">${d.pickup.collected?'Collected':'Pickup'} ${d.pickup.start}&ndash;${d.pickup.end}${d.pickup.backupStart?`<br>Backup ${d.pickup.backupStart}&ndash;${d.pickup.backupEnd}`:''}</small>`:''}</span></button>
+    <div class="itemFoot"><span>${assignment?'→ '+clean(assignment.home.name):!d.available?'Unavailable':isReady(d)?'Available':'Awaiting pickup'}</span>
      ${buttons('toggle',i,d.available?'Hold':'Restore')}</div>
    </article>`
  }).join('')||'<p class="empty">No matching listings. Try another filter or add a piece.</p>'
@@ -150,6 +151,7 @@ function edit(isHome,index){
  const list=isHome?'homes':'items'
  const d=isNew?{name:'',kind:'desk',width:110,depth:55,height:75,price:0,weight:20,available:true}:state[list][index]
  const field=(name,label,min,max)=>`<label>${label}<input name="${name}" required type="number" min="${min}" max="${max}" value="${d[name]}"></label>`
+ const time=(name,label)=>`<label>${label}<input type="time" name="${name}" value="${d.pickup?.[name]??''}"></label>`
  const modal=$('editor')
  modal.innerHTML=`<form id="entry">
  <div class="row"><div class="eyebrow">${isHome?'HOUSEHOLD REQUEST':'FURNITURE LISTING'}</div><button class="subtle" type="button" data-action="close" aria-label="Close">×</button></div>
@@ -160,10 +162,28 @@ function edit(isHome,index){
  `<label>Category<select name="kind">${categories.map(c=>'<option value="'+c+'" '+(d.kind===c?'selected':'')+'>'+cap(c)+'</option>').join('')}</select></label>`}
  <div class="pair">${field('width','Width (cm)',1,400)}${field('depth','Depth (cm)',1,400)}</div>
  ${isHome?'':'<div class="pair">'+field('height','Height (cm)',1,400)+field('weight','Weight (kg)',1,1000)+'</div>'+field('price','Price ($) · 0 for donation',0,10000)}
+ ${isHome?'':`<label>Donor pickup<select name="collection">
+ <option value="depot">Already at depot</option>
+ <option value="pending" ${d.pickup&&!d.pickup.collected?'selected':''}>Awaiting pickup</option>
+ <option value="collected" ${d.pickup?.collected?'selected':''}>Collected from donor</option></select></label>
+ <div id="pickupFields" hidden>
+ <p>Same day, local time. A pending piece stays out of matches until collected.</p>
+ <div class="pair">${time('start','Pickup from')}${time('end','Pickup until')}</div>
+ <div class="pair">${time('backupStart','Backup from')}${time('backupEnd','Backup until')}</div>
+ <p>Optional backup must follow the first window. Times stay in this browser.</p>
+ </div>`}
  <p id="error" role="alert"></p>
  <div class="row">${!isNew&&!isHome?'<button type="button" class="subtle" data-action="remove" data-index="'+index+'">Remove listing</button>':'<span></span>'}
  <button type="submit">${isNew?'Add listing':'Save changes'}</button></div>
  </form>`
+ if(!isHome){
+   const mode=$('entry').elements.collection
+   mode.onchange=()=>{
+     $('pickupFields').hidden=mode.value==='depot'
+     $('error').textContent=''
+   }
+   mode.onchange()
+ }
  $('entry').onsubmit=e=>{
    e.preventDefault()
    const data=new FormData(e.currentTarget)
@@ -173,7 +193,23 @@ function edit(isHome,index){
    if(isHome){
      entry.needs=data.getAll('needs')
      if(!entry.needs.length){$('error').textContent='Choose at least one category.';return}
-   }else entry.kind=data.get('kind')
+   }else{
+     entry.kind=data.get('kind')
+     delete entry.pickup
+     if(data.get('collection')!=='depot'){
+       const {start,end,backupStart,backupEnd}=Object.fromEntries(data)
+       if(!start||!end||start>=end){
+         $('error').textContent='Enter a pickup end time later than the start.';return
+       }
+       entry.pickup={start,end,collected:data.get('collection')==='collected'}
+       if(backupStart||backupEnd){
+         if(!backupStart||!backupEnd||backupStart<end||backupStart>=backupEnd){
+           $('error').textContent='Enter both backup times after the first window, with the end later than the start.';return
+         }
+         Object.assign(entry.pickup,{backupStart,backupEnd})
+       }
+     }
+   }
    const next=structuredClone(state)
    if(isNew){
      entry.id='item-'+Array.from({length:13},(_,k)=>k).find(k=>!next.items.some(i=>i.id==='item-'+k))
@@ -244,6 +280,11 @@ document.addEventListener('click',e=>{
  }
  if(action==='review'){
    const draft=structuredClone(state)
+   // Send only depot readiness, never the donor's times.
+   for(const item of draft.items){
+     item.available=isReady(item)
+     delete item.pickup
+   }
    const slot=storage+'.inventory'
    const makeID=()=>Array.from(crypto.getRandomValues(new Uint8Array(32)),v=>v.toString(16).padStart(2,'0')).join('')
    let stock=makeID()
