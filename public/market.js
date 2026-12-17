@@ -6,6 +6,7 @@ const $=s=>document.getElementById(s)
 const clean=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&#39;')
 const cap=s=>s[0].toUpperCase()+s.slice(1)
 const cash=n=>'$'+n.toLocaleString('en-US')
+const randomID=bytes=>Array.from(crypto.getRandomValues(new Uint8Array(bytes)),v=>v.toString(16).padStart(2,'0')).join('')
 const storage='rehome.neighbourhood.1'
 const reasons={pickup:'Awaiting donor pickup',stock:'No available listing',space:'Too wide or deep',van:'Too large for vehicle',budget:'Over remaining budget',allocated:'Assigned to another home'}
 const logo=document.querySelector('.logo').outerHTML
@@ -212,7 +213,7 @@ function edit(isHome,index){
    }
    const next=structuredClone(state)
    if(isNew){
-     entry.id='item-'+Array.from({length:13},(_,k)=>k).find(k=>!next.items.some(i=>i.id==='item-'+k))
+     entry.id=randomID(16)
      next.items.push(entry)
    }else next[list][index]=entry
    try{validate(next)}catch(e){$('error').textContent=e.message;return}
@@ -286,7 +287,7 @@ document.addEventListener('click',e=>{
      delete item.pickup
    }
    const slot=storage+'.inventory'
-   const makeID=()=>Array.from(crypto.getRandomValues(new Uint8Array(32)),v=>v.toString(16).padStart(2,'0')).join('')
+   const makeID=()=>randomID(32)
    let stock=makeID()
    try{
      stock=localStorage.getItem(slot)||stock
@@ -297,21 +298,29 @@ document.addEventListener('click',e=>{
      <p>Use fictional labels. Later edits in the market stay in your browser. No messages or bookings are sent.</p>
      <p role="status" id="error"></p>
      <div class="row"><button data-action="close" class="subtle">Go back</button><button id="makeRun">Save inventory</button></div>
+     <button hidden id="linked">Start a linked review</button>
+     <p hidden id="linkedNote">Use your edits and skip pieces reserved or delivered in other reviews of this inventory.</p>
      <button hidden class="subtle" id="practice">Start a separate simulation</button>`
    $('editor').showModal()
+   const options=show=>{
+     for(const id of ['linked','linkedNote','practice'])$(id).hidden=!show
+   }
    $('practice').onclick=()=>{
      stock=makeID()
      try{localStorage.setItem(slot,stock)}catch{}
-     $('practice').hidden=true
+     options(false)
      $('error').textContent='New practice inventory. This copy is independent of earlier reviews.'
    }
-   $('makeRun').onclick=async e=>{
-     const submit=e.currentTarget
+   $('makeRun').onclick=$('linked').onclick=async e=>{
+     const linked=e.currentTarget.id==='linked'
+     const submit=$('makeRun')
+     if(submit.disabled)return
      submit.disabled=true
+     options(false)
      try{
-       const r=await fetch('/api/runs',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({...draft,stock})})
+       const r=await fetch('/api/runs',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({...draft,stock,linked})})
        const data=await r.json()
-       if(r.status===409)$('practice').hidden=false
+       if(r.status===409&&!linked)options(true)
        if(!r.ok)throw Error(data.error)
        location.assign('?run#'+data.key)
      }catch(err){

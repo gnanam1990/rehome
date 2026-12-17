@@ -1,4 +1,5 @@
 import {randomBytes,createHash,createHmac} from 'node:crypto'
+import {heldIds} from './holds.mjs'
 import {receipt} from './receipt.mjs'
 import {act,draft,routeView} from './reservations.mjs'
 import {failure} from './shared.mjs'
@@ -21,7 +22,20 @@ export function runs(db){
      home TEXT, round INTEGER);
    CREATE INDEX IF NOT EXISTS review_owner ON reviews(owner);
    CREATE TABLE IF NOT EXISTS stockrooms (
-     stock TEXT PRIMARY KEY, owner TEXT REFERENCES runs(owner) ON DELETE CASCADE);`)
+     stock TEXT PRIMARY KEY, owner TEXT REFERENCES runs(owner) ON DELETE CASCADE);
+   CREATE TABLE IF NOT EXISTS snapshots (
+     owner TEXT PRIMARY KEY REFERENCES runs(owner) ON DELETE CASCADE, stock TEXT NOT NULL);
+   CREATE INDEX IF NOT EXISTS snapshot_stock ON snapshots(stock);
+   INSERT OR IGNORE INTO snapshots(owner,stock) SELECT owner,stock FROM stockrooms;`)
+ const others=db.prepare(`SELECT r.manifest FROM snapshots a JOIN snapshots b ON a.stock=b.stock
+   JOIN runs r ON r.owner=b.owner WHERE a.owner=? AND b.owner<>a.owner AND r.expires>?`)
+ function reservedElsewhere(owner){
+   const held=new Set()
+   for(const row of others.all(owner,Date.now())){
+     for(const id of heldIds(JSON.parse(row.manifest)))held.add(id)
+   }
+   return held
+ }
  const find=db.prepare('SELECT * FROM runs WHERE (owner=? OR driver=?) AND expires>?')
  const insert=db.prepare('INSERT INTO runs(owner,driver,manifest,expires) VALUES(?,?,?,?)')
  const advance=db.prepare('UPDATE runs SET completed=?,cancelled=?,rev=rev+1 WHERE owner=? AND rev=? AND expires>?')
@@ -38,13 +52,16 @@ export function runs(db){
    try{s=draft(input)}catch{throw failure(400,'Check the plan and match at least one item.')}
    const stock=input.stock
    if(stock!==undefined&&(typeof stock!=='string'||!/^[a-f0-9]{64}$/.test(stock)))throw failure(400,'Invalid inventory ID.')
+   if(input.linked!==undefined&&(typeof input.linked!=='boolean'||(input.linked&&!stock)))throw failure(400,'Invalid linked review.')
    const key=randomBytes(32).toString('hex'),owner=digest(key)
    return transaction(()=>{
      db.prepare('DELETE FROM runs WHERE expires<=?').run(Date.now())
      if(db.prepare('SELECT COUNT(*) AS n FROM runs').get().n>=500)throw failure(429,'Demo storage is full.')
-     if(stock&&db.prepare('SELECT 1 FROM stockrooms WHERE stock=?').get(digest(stock)))throw failure(409,'Inventory already shared. Open the original coordinator link.')
+     const existing=stock&&db.prepare('SELECT 1 FROM snapshots WHERE stock=?').get(digest(stock))
+     if(existing&&!input.linked)throw failure(409,'Inventory already shared. Open the original coordinator link or start a linked review.')
+     if(input.linked&&!existing)throw failure(409,'The earlier review expired. Save inventory again.')
      insert.run(owner,digest(driverKey(key)),JSON.stringify(s),Date.now()+86400000)
-     if(stock)db.prepare('INSERT INTO stockrooms VALUES(?,?)').run(digest(stock),owner)
+     if(stock)db.prepare('INSERT INTO snapshots(stock,owner) VALUES(?,?)').run(digest(stock),owner)
      // Each exit can trigger one new offer per remaining household. Precompute
      // hashes so a decline never requires access to the coordinator secret.
      for(const h of s.homes)for(let round=0;round<s.homes.length;round++){
@@ -70,7 +87,11 @@ export function runs(db){
    return {...data,phase:row.completed===data.stops.length?"done":"out",legacy:true,delivered:row.completed,missed:0,role,completed:row.completed,cancelled:!!row.cancelled,rev:row.rev,expires:row.expires,
     ...(role==='owner'?{driver:driverKey(key)}:{})}
  }
+ // Serialize the cross-review hold check and manifest write, even across connections.
  function view(key,command){
+   return command?transaction(()=>readOrAct(key,command)):readOrAct(key)
+ }
+ function readOrAct(key,command){
    const id=digest(key)
    const ticket=invitation.get(id)
    const row=find.get(ticket?.owner??id,id,Date.now())
@@ -82,14 +103,15 @@ export function runs(db){
    if((ticket&&!offer)||(role==='driver'&&!s.stops))throw invalid()
    if(command){
      if(command.rev!==row.rev)throw stale()
-     act(s,role,command.action,offer)
+     const rematching=['reserve','decline','withdraw'].includes(command.action)
+     act(s,role,command.action,offer,rematching?reservedElsewhere(row.owner):new Set())
      if(saveReview.run(JSON.stringify(s),row.owner,row.rev,Date.now()).changes!==1)throw stale()
      return view(key)
    }
    const base={role,phase:s.phase,cancelled:!!s.cancelled,rev:row.rev,expires:row.expires}
    if(ticket)return {...base,offer:receipt(offer,s.fee)}
    if(s.stops)return {...base,...routeView(s),...(role==='owner'?{driver:driverKey(key)}:{})}
-   return {...base,stock:s.items.filter(i=>i.available).length,homes:s.homes.length,
+   return {...base,excluded:s.excluded??0,stock:s.items.filter(i=>i.available).length,homes:s.homes.length,
      offers:s.offers.map(o=>({...receipt(o,s.fee),link:invite(key,o),changed:o.round>0}))}
  }
  return {view,create}

@@ -34,11 +34,11 @@ export function review(run,update,copy){
    button(buttons,'Cancel plan',()=>$('stopDialog').showModal(),'subtle')
  }
  if(draft&&!run.cancelled){
-   title('One inventory, one plan','Save your coordinator link. Anyone who has it can manage this inventory. Share it only with trusted coordinators.')
+   title('Review this inventory','Save your coordinator link. Anyone who has it can manage this inventory. Share it only with trusted coordinators.')
    const card=node(board,'section','','panel reserve')
    node(card,'div','STEP 1 OF 3   ·   INVENTORY','eyebrow')
    node(card,'h2',run.stock+' available pieces for '+run.homes+' homes')
-   node(card,'p','Reserve the matches, send private offers, then plan deliveries once everyone has replied.')
+   node(card,'p','We check other reviews before reserving. Pieces already reserved or delivered in this inventory will be skipped.')
    button(card,'Reserve matches',()=>update('reserve'))
    return
  }
@@ -48,6 +48,7 @@ export function review(run,update,copy){
    const accepted=offers.filter(o=>o.status==='accepted').length
    const waiting=offers.filter(o=>o.status==='pending').length
    title('Household decisions','Send each household its own link. When someone declines, we check who else can use the pieces. Accepted offers stay put.')
+   if(run.excluded)node(board,'p',run.excluded+(run.excluded===1?' piece skipped':' pieces skipped')+' at last match. Already reserved or delivered in another review.','changed')
    const bar=node(board,'section','','reviewBar')
    node(bar,'h2',accepted+' accepted · '+waiting+' waiting')
    node(bar,'span',waiting?'Waiting for replies':accepted?'Ready for a driver':'No accepted pieces')

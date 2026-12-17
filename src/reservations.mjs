@@ -18,11 +18,12 @@ export function draft(input){
 }
 
 // Keep accepted bundles intact. Retire a pending link if its contents change.
-function rematch(s){
+function rematch(s,held){
  const fixed=s.offers.filter(o=>o.status!=='pending')
  const taken=new Set(fixed.filter(o=>o.status==='accepted').flatMap(o=>o.items.map(i=>i.id)))
  const homes=s.homes.filter(h=>!fixed.some(o=>o.id===h.id))
- const items=s.items.filter(i=>!taken.has(i.id))
+ const items=s.items.filter(i=>!taken.has(i.id)&&!held.has(i.id))
+ s.excluded=s.items.filter(i=>i.available&&held.has(i.id)).length
  const {matches}=match({...s,homes,items})
  const next=[...fixed]
  for(const home of homes){
@@ -51,7 +52,7 @@ function dispatch(s,ids){
  s.missed=0
 }
 
-export function act(s,role,action,offer){
+export function act(s,role,action,offer,held=new Set()){
  const allowed={owner:['reserve','dispatch','retry','cancel'],household:['accept','decline','withdraw'],driver:['confirm','miss']}
  if(!allowed[role].includes(action))throw failure(403,'Wrong role for this action.')
  check(!s.cancelled&&s.phase!=='done')
@@ -61,14 +62,16 @@ export function act(s,role,action,offer){
  }else if(action==='reserve'){
    check(s.phase==='draft')
    s.phase='review'
-   rematch(s)
+   rematch(s,held)
+   check(s.offers.length,'Matching pieces are already reserved or delivered in another review. Try again after a release.')
  }else if(role==='household'){
    check(s.phase==='review','The review period has closed.')
    check(offer.status===(action==='withdraw'?'accepted':'pending'))
    offer.status={accept:'accepted',decline:'declined',withdraw:'withdrawn'}[action]
-   if(action!=='accept')rematch(s)
+   if(action!=='accept')rematch(s,held)
  }else if(action==='dispatch'){
    check(s.phase==='review'&&!s.offers.some(o=>o.status==='pending'),'Wait for every household to respond.')
+   s.deliveredIds=[]
    dispatch(s)
  }else if(action==='retry'){
    check(s.phase==='missed')
@@ -78,7 +81,10 @@ export function act(s,role,action,offer){
    const stop=s.stops[s.completed++]
    stop.missed=action==='miss'
    if(stop.missed)s.missed++
-   else s.delivered++
+   else{
+     s.delivered++
+     s.deliveredIds?.push(...stop.items.map(i=>i.id))
+   }
    if(s.completed===s.stops.length)s.phase=s.missed?'missed':'done'
  }
 }
