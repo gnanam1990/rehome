@@ -32,7 +32,10 @@ export function runs(db){
  function reservedElsewhere(owner){
    const held=new Set()
    for(const row of others.all(owner,Date.now())){
-     for(const id of heldIds(JSON.parse(row.manifest)))held.add(id)
+     const state=JSON.parse(row.manifest)
+     for(const id of heldIds(state))held.add(id)
+     // A reported loss is not a release, even if the rest of the run is cancelled.
+     for(const loss of state.losses??[])held.add(loss.id)
    }
    return held
  }
@@ -62,7 +65,7 @@ export function runs(db){
      if(input.linked&&!existing)throw failure(409,'The earlier review expired. Save inventory again.')
      insert.run(owner,digest(driverKey(key)),JSON.stringify(s),Date.now()+86400000)
      if(stock)db.prepare('INSERT INTO snapshots(stock,owner) VALUES(?,?)').run(digest(stock),owner)
-     // Each exit can trigger one new offer per remaining household. Precompute
+     // Each household exit or item loss can trigger a new offer. Precompute
      // hashes so a decline never requires access to the coordinator secret.
      for(const h of s.homes)for(let round=0;round<s.homes.length;round++){
        add.run(digest(invite(key,{id:h.id,round})),owner,h.id,round)
@@ -103,8 +106,16 @@ export function runs(db){
    if((ticket&&!offer)||(role==='driver'&&!s.stops))throw invalid()
    if(command){
      if(command.rev!==row.rev)throw stale()
-     const rematching=['reserve','decline','withdraw'].includes(command.action)
-     act(s,role,command.action,offer,rematching?reservedElsewhere(row.owner):new Set())
+     const rematching=['reserve','decline','withdraw','unavailable'].includes(command.action)
+     act(s,role,command.action,offer,rematching?reservedElsewhere(row.owner):new Set(),command.itemId)
+     if(command.action==='unavailable'){
+       // Extend the series by one for this loss while we have the owner key.
+       const ensure=db.prepare('INSERT OR IGNORE INTO reviews VALUES(?,?,?,?)')
+       for(const h of s.homes){
+         const round=s.homes.length+s.losses.length-1
+         ensure.run(digest(invite(key,{id:h.id,round})),row.owner,h.id,round)
+       }
+     }
      if(saveReview.run(JSON.stringify(s),row.owner,row.rev,Date.now()).changes!==1)throw stale()
      return view(key)
    }
@@ -112,7 +123,12 @@ export function runs(db){
    if(ticket)return {...base,offer:receipt(offer,s.fee)}
    if(s.stops)return {...base,...routeView(s),...(role==='owner'?{driver:driverKey(key)}:{})}
    return {...base,excluded:s.excluded??0,stock:s.items.filter(i=>i.available).length,homes:s.homes.length,
-     offers:s.offers.map(o=>({...receipt(o,s.fee),link:invite(key,o),changed:o.round>0}))}
+     unfilled:s.homes.filter(h=>s.losses?.some(l=>l.home===h.id)&&!s.offers.some(o=>o.id===h.id)).map(h=>h.name),
+     offers:s.offers.map(o=>{
+       const bill=receipt(o,s.fee)
+       bill.items.forEach((item,i)=>{item.id=o.items[i].id})
+       return {...bill,link:invite(key,o),changed:o.round>0}
+     })}
  }
  return {view,create}
 }

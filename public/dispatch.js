@@ -87,18 +87,20 @@ function paint(run){
    if(!run.legacy)label($('next'),'button','Mark stop missed','subtle').onclick=()=>update('miss')
  }
 }
-async function update(action){
+async function update(action,itemId){
  if(ended||writing)return
  if(action)writing=true
  try{
    const r=await fetch('/api/run',{cache:'no-store',credentials:'same-origin',
      method:action?'POST':'GET',headers:{authorization:'Bearer '+key,'content-type':'application/json'},
-     body:action?JSON.stringify({action,rev:latest}):undefined})
+     body:action?JSON.stringify({action,rev:latest,itemId}):undefined})
    const reply=await r.json()
    if(!r.ok){
      if([401,404,410].includes(r.status)){
        ended=true;$('board').hidden=true;$('reviews').replaceChildren();$('runActions').replaceChildren()
        $('mode').textContent='Run closed'
+       $('runTitle').textContent='This link is no longer active'
+       $('instructions').textContent='Ask the coordinator for the latest offer.'
      }
      if(r.status===409)queueMicrotask(()=>update())
      $('runMessage').textContent=reply.error

@@ -48,7 +48,8 @@ export function review(run,update,copy){
    const accepted=offers.filter(o=>o.status==='accepted').length
    const waiting=offers.filter(o=>o.status==='pending').length
    title('Household decisions','Send each household its own link. When someone declines, we check who else can use the pieces. Accepted offers stay put.')
-   if(run.excluded)node(board,'p',run.excluded+(run.excluded===1?' piece skipped':' pieces skipped')+' at last match. Already reserved or delivered in another review.','changed')
+   if(run.excluded)node(board,'p',run.excluded+(run.excluded===1?' piece skipped':' pieces skipped')+' at last match. Reserved, delivered or reported unavailable in another review.','changed')
+   for(const home of run.unfilled??[])node(board,'p',home+' has no replacement. Contact the household before continuing.','changed')
    const bar=node(board,'section','','reviewBar')
    node(bar,'h2',accepted+' accepted · '+waiting+' waiting')
    node(bar,'span',waiting?'Waiting for replies':accepted?'Ready for a driver':'No accepted pieces')
@@ -73,6 +74,14 @@ export function review(run,update,copy){
      const name=node(row,'div','')
      node(name,'b',item.name)
      node(name,'small',[item.width,item.depth,item.height].join(' × ')+' cm')
+     if(owner&&active&&['pending','accepted'].includes(offer.status)){
+       const report=button(name,'Report unavailable',()=>{
+         if(window.confirm('Remove '+item.name+' from this review? '+offer.name+' will need to approve any new offer. Linked reviews will skip this piece until this review expires.')){
+           update('unavailable',item.id)
+         }
+       },'subtle reportLoss')
+       report.setAttribute('aria-label','Report '+item.name+' unavailable for '+offer.name)
+     }
      node(row,'b',item.price?'$'+item.price:'Donated')
    }
    pair(card,'Furniture','$'+offer.subtotal)

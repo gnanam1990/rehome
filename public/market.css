@@ -139,3 +139,7 @@
 .receipt .changed{color:var(--rust)}
 .market .receipt button{max-width:100%;white-space:normal;overflow-wrap:anywhere}
 @media(max-width:650px){#runActions{width:100%}#reviews .requestGrid{grid-template-columns:1fr}.reviewBar button{width:100%}.receipt .row h2{font-size:23px}}
+.market .stock .rebook{margin:0 12px 12px;padding:10px 7px;background:#f9eddf;color:#773b1b;border-radius:10px;font-size:13px;white-space:normal}
+.market .receipt .reportLoss{display:block;font-size:12px;color:#8d4124;padding:6px 4px;background:transparent;text-decoration:underline;text-underline-offset:3px;text-align:left}
+.market .receipt .pieces .row>div{min-width:0;overflow-wrap:anywhere}
+.market .receipt .pieces .row>b{flex-shrink:0}

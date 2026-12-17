@@ -1,5 +1,5 @@
 const TIME_PATTERN = /^(?:[01]\d|2[0-3]):[0-5]\d$/;
-const ALLOWED_KEYS = new Set(['start', 'end', 'backupStart', 'backupEnd', 'collected']);
+const ALLOWED_KEYS = new Set(['start', 'end', 'backupStart', 'backupEnd', 'collected', 'missed']);
 const hasOwn = (object, key) => Object.prototype.hasOwnProperty.call(object, key);
 
 function assertTime(value, name) {
@@ -39,6 +39,10 @@ export function validatePickup(pickup) {
   const hasBackupStart = hasOwn(pickup, 'backupStart');
   const hasBackupEnd = hasOwn(pickup, 'backupEnd');
 
+  if (hasOwn(pickup, 'missed') && (pickup.missed !== true || pickup.collected || hasBackupStart)) {
+    throw new TypeError('A missed pickup must be uncollected with no remaining backup');
+  }
+
   if (hasBackupStart !== hasBackupEnd) {
     throw new TypeError('pickup.backupStart and pickup.backupEnd must be provided together');
   }
@@ -67,4 +71,27 @@ export function isReady(item) {
   }
 
   return item.pickup.collected === true;
+}
+
+export function missPickup(item) {
+  validatePickup(item.pickup);
+
+  if (item.pickup.collected) {
+    throw new Error("Pickup has already been collected");
+  }
+
+  if (item.pickup.missed) {
+    throw new Error("Pickup has already been missed");
+  }
+
+  const { backupStart, backupEnd, ...pickup } = item.pickup;
+
+  if (backupStart !== undefined && backupEnd !== undefined) {
+    pickup.start = backupStart;
+    pickup.end = backupEnd;
+  } else {
+    pickup.missed = true;
+  }
+
+  return { ...item, pickup };
 }

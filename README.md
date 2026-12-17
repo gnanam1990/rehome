@@ -4,11 +4,17 @@ REHOME helps a furniture bank decide who can use each piece and how to deliver i
 
 ![Furniture available and matches for each home](evidence/market.jpg)
 
+## What if a desk disappears after everyone says yes?
+
+[Watch the silent walkthrough](evidence/walkthrough.mp4) · [Demo guide](docs/DEMO.md)
+
+[Run this walkthrough](docs/BUILDATHON.md#a-missing-desk-after-four-approvals) to see what changes for one household and what stays put for the other three. The coordinator can report a missing or damaged piece before dispatch. Changed offers need new decisions. A household with no replacement is flagged and left off the route.
+
 ## Try the market
 
 After starting the server, open [Furniture market](http://localhost:3200/?market). The sample matches all nine requests across four homes for $134, including a $4 delivery fee per item. Sending the van out and back for each piece would take 90 grid blocks. Sharing the load takes **two trips and 32 blocks** on this simulated map.
 
-**Try a donor pickup.** Edit the Pine study desk, choose **Awaiting pickup** and enter 09:00 to 10:00. Add an optional backup from 13:00 to 14:00. Save to see eight matches instead of nine. When the desk arrives, choose **Collected from donor** to restore the ninth match. Holds still apply.
+**Try a donor pickup.** Edit the Pine study desk, choose **Awaiting pickup** and enter 09:00 to 10:00. Add an optional backup from 13:00 to 14:00. Save to see eight matches instead of nine. Choose **Mark pickup missed** to use the backup once. A second miss prompts you to reschedule. When the desk arrives, choose **Collected from donor** to restore the ninth match. Holds still apply.
 
 Pickup windows describe one simulated local day. Times are saved in this browser. Shared reviews snapshot availability when created and omit donor times. Editing the market does not change an existing review or book a real collection.
 
@@ -25,7 +31,7 @@ Pickup windows describe one simulated local day. Times are saved in this browser
 
 [See the two simulated van trips](evidence/routes.jpg). The market saves edits in the browser. **Try two reviews.** Reserve the nine sample pieces. In another tab of the same browser, reopen the market and save the inventory again. Choose **Start a linked review** and try reserving. All nine pieces are busy. Cancel the first plan and retry in the second tab. The nine pieces are free again.
 
-Linked reviews use the same browser inventory key. New listings get random IDs that survive edits and reloads. Removing and re-adding a listing creates a new piece. Pending, accepted and delivered pieces stay unavailable to linked reviews until released or the owning review expires. Cancelling a route keeps confirmed deliveries protected. Starting a separate simulation creates independent stock. Later browser edits leave the saved offers unchanged. The server discards stale updates. Check the latest offer before retrying.
+Linked reviews use the same browser inventory key. New listings get random IDs that survive edits and reloads. Removing and re-adding a listing creates a new piece. Pending, accepted and delivered pieces stay unavailable to linked reviews until released or the owning review expires. Cancelling a route keeps confirmed deliveries protected. Starting a separate simulation creates independent stock. Later browser edits leave the saved offers unchanged. Reporting a piece unavailable also blocks that piece in linked reviews until the reporting review expires. The browser inventory is separate, so put the physical listing on hold there too. The server discards stale updates. Check the latest offer before retrying.
 
 Anyone with a link can act in its role. The coordinator can copy invitations. A household can withdraw until route creation. Drivers see delivery labels, grid locations and cargo dimensions. Keep links private, use fictional names and save the coordinator URL before closing it. Links last 24 hours. Expired snapshots are cleared when new ones are created. Offline mode supports planning only.
 
@@ -74,6 +80,6 @@ The desk organizer and household URLs are bearer links. Anyone with a link can a
 
 [Results](evidence/results.txt) include 488 generated width and opt-out cases compared with an independent brute-force search, 80 small market scenarios checked against exhaustive assignments, a 12-piece case, and consent, persistence, delivery, fallback and access tests. Browser checks used Chromium with software rendering. These are simulated scenarios. No household outcomes are claimed.
 
-Built with Codex and Fireworks Nexus Auto. Nexus drafted the [reservation checks](src/holds.mjs) and their unit tests, the test oracle, replacement-size helper, role-specific commands and views, the [household receipt](src/receipt.mjs), and the shortest grid loop in [route.mjs](src/route.mjs). We reviewed and integrated those modules, corrected a duplicate assignment edge case in the test oracle and added withdrawal handling. The primary Codex session developed the household matching, trip grouping, interface, 3D rooms, persistence and remaining tests. The earlier Luma prototype is separate.
+Built with Codex and Fireworks Nexus Auto. Nexus drafted the [missed pickup helper](src/pickup.mjs), the [reservation checks](src/holds.mjs) and their unit tests, the test oracle, replacement-size helper, role-specific commands and views, the [household receipt](src/receipt.mjs), and the shortest grid loop in [route.mjs](src/route.mjs). We reviewed and integrated those modules, corrected a duplicate assignment edge case in the test oracle and added withdrawal handling. The primary Codex session developed the household matching, trip grouping, interface, 3D rooms, persistence and remaining tests. The earlier Luma prototype is separate.
 
 [Buildathon notes](docs/BUILDATHON.md) · [Roadmap](docs/NEXT.md)

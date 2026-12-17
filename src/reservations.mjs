@@ -32,7 +32,7 @@ function rematch(s,held){
    const prior=s.offers.find(o=>o.id===home.id)
    const same=prior&&prior.items.length===pieces.length&&prior.items.every((p,i)=>p.id===pieces[i].id)
    next.push(same?prior:{id:home.id,name:home.name,status:'pending',items:pieces,
-    round:fixed.filter(o=>o.status!=='accepted').length})
+    round:(s.losses?.length??0)+fixed.filter(o=>o.status!=='accepted').length})
  }
  s.offers=next
 }
@@ -52,8 +52,8 @@ function dispatch(s,ids){
  s.missed=0
 }
 
-export function act(s,role,action,offer,held=new Set()){
- const allowed={owner:['reserve','dispatch','retry','cancel'],household:['accept','decline','withdraw'],driver:['confirm','miss']}
+export function act(s,role,action,offer,held=new Set(),itemId){
+ const allowed={owner:['reserve','dispatch','retry','cancel','unavailable'],household:['accept','decline','withdraw'],driver:['confirm','miss']}
  if(!allowed[role].includes(action))throw failure(403,'Wrong role for this action.')
  check(!s.cancelled&&s.phase!=='done')
  if(action==='cancel'){
@@ -64,6 +64,17 @@ export function act(s,role,action,offer,held=new Set()){
    s.phase='review'
    rematch(s,held)
    check(s.offers.length,'Matching pieces are already reserved or delivered in another review. Try again after a release.')
+ }else if(action==='unavailable'){
+   check(s.phase==='review','Only a review can be changed. A route is already locked or not yet planned.')
+   const target=s.offers.find(o=>['accepted','pending'].includes(o.status)&&o.items.some(i=>i.id===itemId))
+   check(target,'Select a piece from a current offer.')
+   const item=s.items.find(i=>i.id===itemId)
+   item.available=false
+   s.losses??=[]
+   s.losses.push({id:itemId,home:target.id})
+   // Only the affected acceptance is reopened. A replacement requires fresh consent.
+   target.status='pending'
+   rematch(s,held)
  }else if(role==='household'){
    check(s.phase==='review','The review period has closed.')
    check(offer.status===(action==='withdraw'?'accepted':'pending'))

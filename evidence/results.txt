@@ -29,3 +29,22 @@ Private mobile links, consent, delivery and exit passed
 # skipped 0
 # todo 0
 # duration_ms 877.501785
+
+2026-12-17 · Pickup and replacement consent
+Clean installation on Node 22.24.0, npm 10.9.9
+551 tests passed, 0 failed, 0 skipped
+Identical HTML from the staged tree and the development build
+npm audit found 0 known vulnerabilities
+
+Chromium simulation at 320, 375, 1280 and 1440 px
+The pending desk stayed out of matching across reloads.
+A missed pickup promoted the backup once, then required a new window.
+After collection, nine requests matched. A spare desk was added.
+Four households accepted. Reporting the walnut desk unavailable
+kept three approvals, invalidated the old Maple invitation and
+blocked dispatch until Maple accepted the $59 replacement offer.
+One simulated missed delivery produced a one-stop retry.
+All four deliveries were confirmed in the simulation.
+
+Regression checks covered linked inventory, the 3D desk exchange,
+private invitations, withdrawals, offline planning and shared delivery.

@@ -1,5 +1,5 @@
 import {sample,validate,categories,vehicles,match,makeTrips} from '../src/market.mjs'
-import {isReady} from '../src/pickup.mjs'
+import {isReady,missPickup} from '../src/pickup.mjs'
 import {picture,streetMap} from './art.js'
 
 const $=s=>document.getElementById(s)
@@ -83,9 +83,10 @@ function cards(){
     <button data-action="edit" data-index="${i}" class="open" aria-label="Edit ${clean(d.name)}">${picture(d)}
     <span class="tag">${d.available?d.price?cash(d.price):'Free':'On hold'}</span>
     <span class="description"><b>${clean(d.name)}</b><small>${px(d)} · ${d.weight} kg</small>
-    ${d.pickup?`<small class="pickupNote">${d.pickup.collected?'Collected':'Pickup'} ${d.pickup.start}&ndash;${d.pickup.end}${d.pickup.backupStart?`<br>Backup ${d.pickup.backupStart}&ndash;${d.pickup.backupEnd}`:''}</small>`:''}</span></button>
-    <div class="itemFoot"><span>${assignment?'→ '+clean(assignment.home.name):!d.available?'Unavailable':isReady(d)?'Available':'Awaiting pickup'}</span>
+    ${d.pickup?`<small class="pickupNote">${d.pickup.missed?'Missed':d.pickup.collected?'Collected':'Pickup'} ${d.pickup.start}&ndash;${d.pickup.end}${d.pickup.backupStart?`<br>Backup ${d.pickup.backupStart}&ndash;${d.pickup.backupEnd}`:''}</small>`:''}</span></button>
+    <div class="itemFoot"><span>${assignment?'→ '+clean(assignment.home.name):!d.available?'Unavailable':isReady(d)?'Available':d.pickup?.missed?'Pickup missed':'Awaiting pickup'}</span>
      ${buttons('toggle',i,d.available?'Hold':'Restore')}</div>
+    ${d.pickup&&!d.pickup.collected?(d.pickup.missed?buttons('edit',i,'Reschedule','rebook'):buttons('missPickup',i,'Mark pickup missed','rebook')):''}
    </article>`
  }).join('')||'<p class="empty">No matching listings. Try another filter or add a piece.</p>'
 }
@@ -203,6 +204,9 @@ function edit(isHome,index){
          $('error').textContent='Enter a pickup end time later than the start.';return
        }
        entry.pickup={start,end,collected:data.get('collection')==='collected'}
+       if(d.pickup?.missed&&!entry.pickup.collected&&start===d.pickup.start&&end===d.pickup.end){
+         $('error').textContent='Choose a new window after a missed pickup or confirm collection.';return
+       }
        if(backupStart||backupEnd){
          if(!backupStart||!backupEnd||backupStart<end||backupStart>=backupEnd){
            $('error').textContent='Enter both backup times after the first window, with the end later than the start.';return
@@ -261,6 +265,12 @@ document.addEventListener('click',e=>{
    return cards()
  }
  if(action==='home'||action==='edit')return edit(action==='home',i)
+ if(action==='missPickup'){
+   const next=structuredClone(state)
+   const item=next.items[i]=missPickup(next.items[i])
+   const p=item.pickup
+   return save(next,item.name+(p.missed?' needs a new pickup time.':' moved to the backup window, '+p.start+' to '+p.end+'.'))
+ }
  if(action==='trip'){trip=i;render();return}
  if(action==='close')return $('editor').close()
  if(action==='toggle'||action==='remove'){

@@ -1,10 +1,10 @@
-# Next milestone
+# From simulation to a pilot
 
-## Plan a collection before promising a delivery
+The buildathon demo covers donor scheduling, pickup recovery, reservation conflicts, revised consent, dispatch and a retry after a missed delivery. All homes and streets are fictional. A match is a proposal. A coordinator records the physical handoff.
 
-The market now records same-day donor windows and a backup. Only collected or depot items enter matching. Existing reviews keep their original snapshot.
+Before a real pilot with a furniture bank, we would need to
 
-1. Add a donor-facing handoff and let coordinators flag access or packing problems.
-2. Linked reviews now check item IDs across snapshots within a practice inventory. Add verified coordinator roles and real asset tags before using this with physical inventory.
-3. If a donor misses a collection, hold the affected delivery and request a new household decision for any replacement. Preserve other accepted offers and completed drops.
-4. Test pickup windows, route dependencies and persistence after a restart. Check the flow with volunteers before claiming real-world savings.
+1. Verify coordinator and driver identities, replace practice IDs with physical asset tags, and reconcile lost items beyond the 24-hour demo window.
+2. Ask donors to confirm access, stairs and packing needs. Add dates, time zones, reminders and a way to revoke a pickup.
+3. Check load order, vehicle access and routing against real streets. Keep location and contact details private.
+4. Observe volunteers using the workflow, record changes to their routes and ask recipients whether the items fit. Compare these results to the simulation before making any savings claims.
