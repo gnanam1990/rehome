@@ -65,3 +65,19 @@ test('dark theme text and UI pairs meet WCAG AA',()=>{
  assert.ok(ratio(darkToken('accent-strong'),bg)>=3,'focus ring')
  for(const s of ['ok','warn','bad'])assert.ok(ratio(darkToken(s),surface)>=4.5,s+' text')
 })
+
+test('outlined secondary buttons keep their own hover background, not the solid button one',()=>{
+ assert.match(style,/\.buttons \.alt:hover:enabled\{background:var\(--surface-2\);color:var\(--text\)\}/)
+ assert.match(read('ask.css'),/\.askError \.askRetry:hover:enabled\{background:var\(--surface-2\);color:var\(--text\)\}/)
+})
+
+test('the fit drawing scales only its line; the cm label is never squeezed by the ratio',()=>{
+ const app=read('app.js')
+ assert.match(app,/<b>'\+label\+'<\/b><span class="rule"><i><\/i><i><\/i><\/span>/)
+ assert.match(style,/\.fit \.dim \.rule\{display:flex;width:var\(--w,100%\)/)
+ assert.doesNotMatch(style,/\.fit \.dim\{width:var\(--w/)
+})
+
+test('focus restore tells apart same-text controls by aria-label',()=>{
+ assert.match(read('focus.js'),/const KEYS=\[[^\]]*'aria-label'/)
+})

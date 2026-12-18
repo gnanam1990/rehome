@@ -35,7 +35,8 @@ function act(action,data={}){
 }
 const measure=d=>d.width+' × '+d.depth+' cm'
 // A measured-drawing line: the desk's width drawn against the width of the space it goes into.
-const dim=(label,pct,cls)=>'<span class="dim '+cls+'" style="--w:'+pct+'%"><i></i><b>'+label+'</b><i></i></span>'
+// The label sits on its own row, so only the drawn line is scaled to the desk-to-space ratio.
+const dim=(label,pct,cls)=>'<span class="dim '+cls+'" style="--w:'+pct+'%"><b>'+label+'</b><span class="rule"><i></i><i></i></span></span>'
 function render(){keepFocus(draw)}
 function draw(){
  const s=remote||snapshot(state),{phase,plan,route,actual}=s

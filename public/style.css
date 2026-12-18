@@ -134,11 +134,14 @@ canvas:active{cursor:grabbing}
 .row small{font-weight:600}
 /* fit gauge: the desk's width drawn against the space's width */
 .fit{display:grid;gap:7px;margin:2px 0}
-.fit .dim{width:var(--w,100%)}
+.fit .dim{display:grid;gap:4px;width:100%}
+.fit .dim .rule{display:flex;width:var(--w,100%);min-width:24px}
+.fit .dim b{overflow:visible;white-space:normal}
 .fit .space i:first-child::before,.fit .space i:last-child::after{background:var(--muted)}
 .buttons{margin-top:var(--s2);justify-content:start;gap:var(--s2);flex-wrap:wrap}
 .buttons button{padding:8px 16px}
 .buttons .alt{background:var(--surface);color:var(--text);border-color:var(--line-2)}
+.buttons .alt:hover:enabled{background:var(--surface-2);color:var(--text)}
 #action{padding:var(--s5);border:1px solid var(--line);border-radius:var(--r-hero);background:var(--surface);margin-top:var(--s5);gap:var(--s5);flex-wrap:wrap}
 #action p{font-size:14px}
 #action h2{margin:2px 0 4px}

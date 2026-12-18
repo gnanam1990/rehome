@@ -101,6 +101,7 @@
 .askActions{display:flex;justify-content:flex-end;border-top:1px solid var(--line);padding-top:var(--s3);margin-top:2px}
 .ask .askOpen{background:var(--surface);color:var(--text);border-color:var(--line-2);font-size:13px;padding:9px 16px}
 .ask .askOpen:hover:enabled{background:var(--surface-2)}
+.askError .askRetry:hover:enabled{background:var(--surface-2);color:var(--text)}
 .askSource{font-size:13px;color:var(--muted)}
 .askSource summary{cursor:pointer;min-height:var(--tap);display:flex;align-items:center;width:max-content;font-weight:600}
 .askSource pre{white-space:pre-wrap;overflow-wrap:anywhere;background:var(--surface-2);border-radius:var(--r-ctl);padding:var(--s3);font:12px/1.5 var(--mono);overflow:auto;color:var(--text)}

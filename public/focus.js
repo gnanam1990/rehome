@@ -1,6 +1,7 @@
 // Re-renders rebuild their markup with innerHTML or replaceChildren, which drops keyboard focus to the page.
 // keepFocus remembers the focused control and, if it was rebuilt, puts focus on its new twin.
-const KEYS=['data-action','data-index','data-tab','data-filter','name']
+// aria-label tells apart same-text controls, such as one Report unavailable button per item.
+const KEYS=['data-action','data-index','data-tab','data-filter','name','aria-label']
 
 function describe(el){
  if(!el||el===document.body||el===document.documentElement)return null
