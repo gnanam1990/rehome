@@ -87,4 +87,28 @@ CREATE INDEX IF NOT EXISTS job_history ON activity(job,id);
 CREATE TABLE IF NOT EXISTS reports(
  piece uuid NOT NULL REFERENCES pieces, reporter uuid NOT NULL REFERENCES members,
  reason text NOT NULL, created timestamptz DEFAULT now(), PRIMARY KEY(piece,reporter)
-)`
+);
+ALTER TABLE members ADD COLUMN IF NOT EXISTS prefs jsonb NOT NULL DEFAULT '{}';
+ALTER TABLE members ADD COLUMN IF NOT EXISTS google_id text;
+CREATE UNIQUE INDEX IF NOT EXISTS google_subject ON members(google_id);
+ALTER TABLE pieces ADD COLUMN IF NOT EXISTS kg integer;
+ALTER TABLE pieces ADD COLUMN IF NOT EXISTS access_note text DEFAULT '';
+ALTER TABLE pieces ADD COLUMN IF NOT EXISTS revision integer NOT NULL DEFAULT 1;
+ALTER TABLE handoffs ADD COLUMN IF NOT EXISTS candidate uuid REFERENCES members;
+ALTER TABLE pieces ADD COLUMN IF NOT EXISTS area jsonb;
+ALTER TABLE handoffs ADD COLUMN IF NOT EXISTS pin text;
+ALTER TABLE handoffs ADD COLUMN IF NOT EXISTS pin_until timestamptz;
+ALTER TABLE handoffs ADD COLUMN IF NOT EXISTS pin_count integer DEFAULT 0;
+ALTER TABLE handoffs ADD COLUMN IF NOT EXISTS position jsonb;
+ALTER TABLE handoffs ADD COLUMN IF NOT EXISTS group_id uuid;
+ALTER TABLE handoffs ADD COLUMN IF NOT EXISTS previous_job uuid;
+CREATE TABLE IF NOT EXISTS galleries(piece uuid REFERENCES pieces ON DELETE CASCADE,seq integer,photo bytea NOT NULL,PRIMARY KEY(piece,seq));
+CREATE TABLE IF NOT EXISTS stars(member uuid REFERENCES members ON DELETE CASCADE,piece uuid REFERENCES pieces ON DELETE CASCADE,PRIMARY KEY(member,piece));
+CREATE TABLE IF NOT EXISTS chats(id bigserial PRIMARY KEY,job uuid REFERENCES handoffs ON DELETE CASCADE,author uuid REFERENCES members,body text NOT NULL,posted timestamptz DEFAULT now());
+CREATE INDEX IF NOT EXISTS chats_job ON chats(job,id);
+CREATE TABLE IF NOT EXISTS reviews(job uuid REFERENCES handoffs ON DELETE CASCADE,author uuid REFERENCES members,driver uuid REFERENCES members,rating integer CHECK(rating BETWEEN 1 AND 5),PRIMARY KEY(job,author));
+CREATE TABLE IF NOT EXISTS circles(id uuid PRIMARY KEY,owner uuid REFERENCES members,title text NOT NULL,city text NOT NULL,kind text NOT NULL,stage text DEFAULT 'open',token text UNIQUE,plan jsonb,expires timestamptz DEFAULT now()+interval '7 days');
+CREATE TABLE IF NOT EXISTS participants(team uuid REFERENCES circles ON DELETE CASCADE,member uuid REFERENCES members,piece uuid REFERENCES pieces,revision integer,w integer,d integer,approved boolean DEFAULT false,PRIMARY KEY(team,member));
+CREATE INDEX IF NOT EXISTS participant_lookup ON participants(member);
+CREATE TABLE IF NOT EXISTS closures(member uuid PRIMARY KEY REFERENCES members ON DELETE CASCADE,requested timestamptz default now());
+ALTER TABLE reports ADD COLUMN IF NOT EXISTS reviewed boolean DEFAULT false`

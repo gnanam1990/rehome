@@ -97,10 +97,24 @@ test('new exchange, authenticated handoff and restart', async (t) => {
     await offer()
     await accept()
     await claim(c, (await invite()).code)
-    await act(c, job, 'pickup')
+    await assert.rejects(act(c, job, 'pickup'), /15 minutes/)
+    await assert.rejects(act(donor, job, 'issuePin'), /15 minutes/)
+    await db.rows('UPDATE handoffs SET slot=now() WHERE id=$1', [job])
+    await act(a, job, 'chat', { body: 'Meet at the loading dock' })
+    assert.equal((await board(db, c)).jobs[0].messages.length, 1)
+    await assert.rejects(act(c, job, 'issuePin'))
+    const pick = (await act(donor, job, 'issuePin')).passcode
+    assert.ok((await act(c, job, 'pickup', { pin: 'bad' })).pinError)
+    await act(c, job, 'pickup', { pin: pick })
+    await act(c, job, 'share', { lat: 11.1, lon: 70.8 })
+    assert.equal((await board(db, a)).jobs[0].position.lat, 11.1)
+    await assert.rejects(act(c, job, 'arrive', { pin: pick }))
     await act(c, job, 'retry', { note: 'Rescheduled' })
-    await act(c, job, 'arrive')
+    await act(c, job, 'arrive', { pin: (await act(a, job, 'issuePin')).passcode })
     await act(a, job, 'confirm')
+    assert.deepEqual((await board(db, c)).jobs[0].messages, [])
+    await act(a, job, 'rate', { rating: 5 })
+    assert.equal((await board(db, a)).jobs[0].rating, 5)
     assert.equal((await board(db, c)).jobs[0].destination, null)
     assert.equal((await board(db, a)).jobs[0].phase, 'complete')
     await assert.rejects(act(donor, job, 'cancel'))
@@ -180,5 +194,62 @@ test('new exchange, authenticated handoff and restart', async (t) => {
     assert.doesNotMatch(css, /italic|Newsreader|Instrument Serif/i)
     await change(db, c, { action: 'need', ...details, currency: 'INR' })
     assert.equal((await board(db, c)).needs[0].matches[0].price, 0)
+  })
+
+  await t.test('three households pass a chair forward only after consent', async () => {
+    const x = await change(db, donor, {
+      ...details,
+      action: 'publish',
+      width: 100,
+      photo: data,
+      gallery: [data],
+      kg: 24,
+    })
+    assert.ok(await getPhoto(db, x.id, null, 1))
+    const y = await change(db, b, { ...details, action: 'publish', width: 65, photo: data })
+    const group = await act(donor, null, 'circle', { title: 'Local furniture bank', piece: x.id })
+    for (const [who, piece, width] of [
+      [b, y.id, 112],
+      [c, '', 70],
+    ])
+      await act(who, null, 'joinCircle', { code: group.groupCode, piece, width, depth: 95 })
+    const team = (await board(db, b)).groups[0].id
+    await act(donor, team, 'propose')
+    assert.equal((await board(db, b)).groups[0].plan.length, 2)
+    await assert.rejects(act(a, team, 'approveCircle'))
+    for (const who of [donor, b]) await act(who, team, 'approveCircle')
+    assert.ok((await board(db, null)).entries.some((i) => i.id === x.id))
+    await act(c, team, 'approveCircle')
+    const chain = (await board(db, b)).jobs.filter((j) => j.group_id === team)
+    assert.equal(chain.length, 2)
+    const second = chain.find((j) => j.piece === y.id)
+    await assert.rejects(
+      act(b, second.id, 'offer', {
+        address: 'First address',
+        slot: new Date(Date.now() + 360000).toISOString(),
+      }),
+      /previous household/,
+    )
+    await act(c, second.id, 'cancel')
+    assert.equal((await board(db, null)).entries.filter((i) => [x.id, y.id].includes(i.id)).length, 2)
+  })
+  await t.test('volunteer directory requires opt in and explicit acceptance', async () => {
+    await act(c, null, 'profile', { name: 'Driver', city: 'Paris', vehicle: 'Van', volunteer: 'yes' })
+    assert.equal((await board(db, donor)).volunteers[0].handle, c.handle)
+    const x = await publish()
+    await act(a, x.id, 'star')
+    const h = await request(a, x.id)
+    await act(donor, h.id, 'offer', {
+      slot: new Date(Date.now() + 600000).toISOString(),
+      address: 'A test address',
+    })
+    await act(a, h.id, 'accept', { address: 'A test location' })
+    await act(a, h.id, 'volunteer', { handle: c.handle })
+    assert.equal((await board(db, c)).invitations[0].pickup, undefined)
+    await assert.rejects(act(b, h.id, 'take'))
+    await act(c, h.id, 'take')
+    assert.equal((await board(db, c)).jobs.find((j) => j.id === h.id).pickup, 'A test address')
+    await act(a, h.id, 'cancel')
+    assert.equal((await board(db, a)).stars[0].status, 'available')
   })
 })

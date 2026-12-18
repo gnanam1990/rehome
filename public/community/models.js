@@ -143,8 +143,19 @@ export async function ask(question, entries, jobs, notify) {
     return { reply: best.reply, items: [] }
   return {
     reply: found.length
-      ? 'Here’s what I found on this page. Check the measurements before you request a piece.'
-      : 'No close match on this page. Try another category or save a search for later.',
+      ? 'Here’s what I found in the exchange. Check the measurements before you request a piece.'
+      : 'No close match in the exchange. Try another category or save a search for later.',
     items: found.map((o) => o.piece),
   }
+}
+
+export async function wear(file, kind, notify) {
+  const { inspect } = await import('/signals.js')
+  const classify = await model(
+    'zero-shot-image-classification',
+    'clip-vit-base-patch32',
+    '6b7c523703ae26e39be4b03774966f8571c7f523',
+    notify,
+  )
+  return inspect(file, kind, classify)
 }

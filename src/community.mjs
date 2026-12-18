@@ -1,3 +1,4 @@
+import { extras, social, handoffTools, cleanJob } from './handoff-tools.mjs'
 import { randomBytes, randomUUID, createHash, scrypt, timingSafeEqual } from 'node:crypto'
 import { promisify } from 'node:util'
 import sharp from 'sharp'
@@ -26,7 +27,7 @@ const currencies = [
 export function requireThat(ok, message = 'Check the form.', status = 400) {
   if (!ok) throw Object.assign(new Error(message), { status })
 }
-function text(s, min = 1, max = 80) {
+export function text(s, min = 1, max = 80) {
   requireThat(
     typeof s === 'string' &&
       !/[\u0000-\u001f\u007f]/.test(s) &&
@@ -36,7 +37,7 @@ function text(s, min = 1, max = 80) {
   )
   return s.trim()
 }
-function number(v, min = 0, max = 500) {
+export function number(v, min = 0, max = 500) {
   requireThat(Number.isInteger(v) && v >= min && v <= max, 'Check the measurements and amount.')
   return v
 }
@@ -134,14 +135,14 @@ export async function member(db, token) {
   if (!token) return null
   return (
     (await db.one(
-      'SELECT m.id,m.handle,m.city FROM sessions s JOIN members m ON m.id=s.member WHERE s.digest=$1 AND s.expires>now()',
+      'SELECT m.id,m.handle,m.city,m.prefs FROM sessions s JOIN members m ON m.id=s.member WHERE s.digest=$1 AND s.expires>now()',
       [digest(token)],
     )) || null
   )
 }
 export const signout = (db, token) => db.rows('DELETE FROM sessions WHERE digest=$1', [digest(token)])
 const fields =
-  'p.id,p.owner,p.title,p.kind,p.city,p.width,p.depth,p.height,p.price,p.currency,p.condition,p.notes,p.status,p.created'
+  'p.id,p.owner,p.title,p.kind,p.city,p.width,p.depth,p.height,p.price,p.currency,p.condition,p.notes,p.status,p.created,p.kg,p.area,p.access_note,p.revision,(SELECT count(*)::int FROM galleries WHERE piece=p.id) AS photos'
 export async function board(db, user, city = '', page = 0) {
   const id = user?.id || null
   const list = await db.rows(
@@ -165,7 +166,14 @@ export async function board(db, user, city = '', page = 0) {
     [id],
   )
   const jobs = await db.rows(
-    `SELECT h.id,h.piece,h.phase,h.slot,h.note,h.updated,p.title,p.currency,p.price,p.width,p.depth,p.height,p.city,
+    `SELECT h.id,h.piece,h.phase,h.group_id,h.slot,p.kind,p.kg,p.access_note,
+ (SELECT phase FROM handoffs WHERE id=h.previous_job) AS prior,
+ CASE WHEN h.phase='moving' AND (h.position->>'time')::bigint > extract(epoch FROM now())*1000-120000 THEN h.position END AS position,
+ (SELECT rating FROM reviews WHERE job=h.id AND author=$1) AS rating,
+ (SELECT handle FROM members WHERE id=coalesce(h.driver,h.candidate)) AS driver_name,
+ (SELECT coalesce(json_agg(m ORDER BY m.id),'[]') FROM
+ (SELECT ch.id,ch.body,ch.posted,ch.author=$1 AS mine,CASE WHEN ch.author=h.recipient THEN 'Recipient' WHEN ch.author=p.owner THEN 'Donor' ELSE 'Driver' END AS role
+ FROM chats ch WHERE ch.job=h.id ORDER BY ch.id DESC LIMIT 40) m) AS messages,h.note,h.updated,p.title,p.currency,p.price,p.width,p.depth,p.height,p.city,
  CASE WHEN p.owner=$1 THEN 'donor' WHEN h.recipient=$1 THEN 'recipient' ELSE 'volunteer' END AS role,
  CASE WHEN h.driver=$1 OR p.owner=$1 THEN h.pickup END AS pickup,
  CASE WHEN h.driver=$1 OR h.recipient=$1 THEN h.destination END AS destination,
@@ -174,18 +182,23 @@ export async function board(db, user, city = '', page = 0) {
  ORDER BY h.phase IN ('complete','cancelled','damaged'),h.updated DESC LIMIT 100`,
     [id],
   )
-  return { ...response, needs, mine, jobs }
+  const invitations = await db.rows(
+    "SELECT h.id,h.slot,p.title,p.city,p.width,p.height,p.depth,p.kg FROM handoffs h JOIN pieces p ON p.id=h.piece WHERE h.candidate=$1 AND phase='ready'",
+    [id],
+  )
+  return { ...response, needs, mine, jobs, invitations, ...(await extras(db, user, jobs)) }
 }
-export async function getPhoto(db, id, user) {
+export async function getPhoto(db, id, user, seq = 0) {
+  if (!Number.isInteger(seq) || seq < 0 || seq > 3) return null
   return (
     await db.one(
-      `SELECT photo FROM pieces p WHERE id=$1 AND (status='available' OR owner=$2 OR EXISTS(
+      `SELECT CASE WHEN $3::int=0 THEN p.photo ELSE (SELECT photo FROM galleries WHERE piece=p.id AND seq=$3) END AS photo FROM pieces p WHERE id=$1 AND (status='available' OR owner=$2 OR EXISTS(
  SELECT 1 FROM handoffs h WHERE h.piece=p.id AND $2 IN (h.driver,h.recipient) AND h.phase NOT IN ('cancelled','damaged')))`,
-      [id, user?.id || null],
+      [id, user?.id || null, seq],
     )
   )?.photo
 }
-const uuid = (s) => {
+export const uuid = (s) => {
   requireThat(
     typeof s === 'string' && /^[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(s),
     'Invalid reference.',
@@ -198,8 +211,36 @@ export async function change(db, user, b) {
     act = b.action,
     id = randomUUID()
   const image = act === 'publish' || (act === 'edit' && b.photo) ? await photo(b.photo) : null
+  const gallery = []
+  if (['publish', 'edit'].includes(act) && b.gallery) {
+    requireThat(Array.isArray(b.gallery) && b.gallery.length <= 3)
+    for (const extra of b.gallery) gallery.push(await photo(extra))
+  }
   return db.tx(async (t) => {
     await t.one('SELECT id FROM members WHERE id=$1 FOR UPDATE', [me])
+    const tool = await social(t, user, b)
+    if (tool) return tool
+    async function metadata(piece) {
+      const area = b.area
+      if (area)
+        requireThat(
+          Number.isFinite(area.lat) &&
+            Math.abs(area.lat) <= 90 &&
+            Number.isFinite(area.lon) &&
+            Math.abs(area.lon) <= 180,
+        )
+      await t.rows('UPDATE pieces SET kg=$2,access_note=$3,area=$4,revision=revision+1 WHERE id=$1', [
+        piece,
+        b.kg ? number(+b.kg, 1, 3000) : null,
+        text(b.access_note || '', 0, 140),
+        area ? JSON.stringify({ lat: +area.lat.toFixed(2), lon: +area.lon.toFixed(2) }) : null,
+      ])
+      if (gallery.length || b.removeExtras) {
+        await t.rows('DELETE FROM galleries WHERE piece=$1', [piece])
+        for (let i = 0; i < gallery.length; i++)
+          await t.rows('INSERT INTO galleries VALUES($1,$2,$3)', [piece, i + 1, gallery[i]])
+      }
+    }
     if (act === 'publish' || act === 'edit') {
       const data = [
         me,
@@ -220,6 +261,7 @@ export async function change(db, user, b) {
           'INSERT INTO pieces(owner,kind,city,width,depth,price,currency,title,height,condition,notes,photo,id) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)',
           [...data, id],
         )
+        await metadata(id)
         return { id }
       }
       const edited = await t.one(
@@ -227,6 +269,7 @@ export async function change(db, user, b) {
         [...data, uuid(b.id)],
       )
       requireThat(edited, 'Only your available pieces can be edited.', 409)
+      await metadata(edited.id)
       return edited
     }
     if (act === 'retire') {
@@ -235,6 +278,7 @@ export async function change(db, user, b) {
         [uuid(b.id), me],
       )
       requireThat(piece, 'Listing no longer available.', 409)
+      await t.rows('DELETE FROM galleries WHERE piece=$1', [piece.id])
       return piece
     }
     if (act === 'report') {
@@ -295,10 +339,18 @@ async function transition(t, me, b) {
   const valid = (...states) => states.includes(phase)
   const guard = (ok) =>
     requireThat(ok, 'This action is unavailable for your role or the current handoff.', 409)
+  const special = await handoffTools(t, me, job, b)
+  if (special) return special
   let code
   switch (b.action) {
     case 'offer':
       guard(donor && valid('requested', 'missed'))
+      if (job.previous_job)
+        requireThat(
+          (await t.one('SELECT phase FROM handoffs WHERE id=$1', [job.previous_job])).phase ===
+            'complete',
+          'Wait until the previous household confirms receipt.',
+        )
       job.pickup = text(b.address, 6, 230)
       job.slot = new Date(text(b.slot, 16, 40))
       requireThat(
@@ -387,6 +439,7 @@ async function transition(t, me, b) {
       job.id,
     ],
   )
+  if (!['retry'].includes(b.action)) await cleanJob(t, job)
   await t.rows('INSERT INTO activity(job,actor,action) VALUES($1,$2,$3)', [job.id, me, b.action])
   return { id: job.id, phase: job.phase, code }
 }
@@ -394,9 +447,12 @@ async function transition(t, me, b) {
 // Release only unattended reservations. Furniture in transit must stay reserved.
 export function expireHolds(db) {
   return db.tx(async (t) => {
-    const stale = await t.rows(`SELECT id,piece FROM handoffs
-    WHERE (phase IN ('requested','missed') AND updated < now()-interval '24 hours')
-       OR (phase IN ('offered','ready','assigned') AND slot < now()-interval '24 hours')
+    await t.rows(
+      "UPDATE handoffs SET position=NULL WHERE position IS NOT NULL AND (position->>'time')::bigint < extract(epoch FROM now())*1000-120000",
+    )
+    const stale = await t.rows(`SELECT id,piece,group_id FROM handoffs h
+    WHERE (previous_job IS NULL OR EXISTS(SELECT 1 FROM handoffs prev WHERE prev.id=h.previous_job AND prev.phase='complete')) AND ((phase IN ('requested','missed') AND updated < now()-interval '24 hours')
+       OR (phase IN ('offered','ready','assigned') AND slot < now()-interval '24 hours'))
     ORDER BY updated LIMIT 100 FOR UPDATE SKIP LOCKED`)
     for (const job of stale) {
       await t.rows(
@@ -404,8 +460,20 @@ export function expireHolds(db) {
         [job.id],
       )
       await t.rows("UPDATE pieces SET status='available' WHERE id=$1 AND status='held'", [job.piece])
+      await cleanJob(t, { ...job, phase: 'cancelled' })
       await t.rows("INSERT INTO activity(job,action) VALUES($1,'expired')", [job.id])
     }
     return stale.length
   })
+}
+
+export async function inventory(db, user, cursor) {
+  const list = await db.rows(
+    `SELECT ${fields} FROM pieces p WHERE status='available' AND ($1::uuid IS NULL OR p.id>$1) ORDER BY p.id LIMIT 201`,
+    [cursor ? uuid(cursor) : null],
+  )
+  return {
+    more: list.length > 200,
+    entries: list.slice(0, 200).map(({ owner, ...p }) => ({ ...p, mine: owner === user?.id })),
+  }
 }

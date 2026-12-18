@@ -1,3 +1,5 @@
+import { google, configured } from './google.mjs'
+import { inventory } from './community.mjs'
 import { createServer } from 'node:http'
 import { readFile } from 'node:fs/promises'
 import { pathToFileURL } from 'node:url'
@@ -14,6 +16,19 @@ import {
 } from './community.mjs'
 
 const assets = {
+  '/leaflet.js': 'node_modules/leaflet/dist/leaflet-src.esm.js',
+  '/leaflet.css': 'node_modules/leaflet/dist/leaflet.css',
+  '/three.module.js': 'node_modules/three/build/three.module.js',
+  '/three.core.js': 'node_modules/three/build/three.core.js',
+  '/van.js': 'src/van.mjs',
+  '/updates.js': 'public/community/updates.js',
+  '/signals.js': 'public/community/signals.js',
+  '/roads.js': 'public/community/roads.js',
+  '/studio.js': 'public/community/studio.js',
+  '/extras.css': 'public/community/extras.css',
+  '/app.webmanifest': 'public/community/app.webmanifest',
+  '/worker.js': 'public/community/worker.js',
+  '/icon.svg': 'public/community/icon.svg',
   '/': 'public/community/index.html',
   '/armchair.webp': 'public/community/armchair.webp',
   '/theme.css': 'public/community/theme.css',
@@ -27,6 +42,8 @@ const assets = {
   '/ort.wasm': 'node_modules/onnxruntime-web/dist/ort-wasm-simd-threaded.wasm',
 }
 const types = {
+  svg: 'image/svg+xml',
+  webmanifest: 'application/manifest+json',
   txt: 'text/plain; charset=utf-8',
   html: 'text/html; charset=utf-8',
   css: 'text/css',
@@ -72,13 +89,13 @@ export function communityServer(db, { secure = true, origin, proxy = false } = {
   const server = createServer(async (req, res) => {
     res.setHeader('Cache-Control', 'no-store')
     res.setHeader('X-Content-Type-Options', 'nosniff')
-    res.setHeader('Referrer-Policy', 'same-origin')
+    res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin')
     res.setHeader('X-Frame-Options', 'DENY')
     res.setHeader('Cross-Origin-Resource-Policy', 'same-origin')
-    res.setHeader('Permissions-Policy', 'geolocation=(), microphone=(), camera=()')
+    res.setHeader('Permissions-Policy', 'geolocation=(self), microphone=(), camera=()')
     res.setHeader(
       'Content-Security-Policy',
-      "default-src 'none'; script-src 'self' 'wasm-unsafe-eval' blob:; style-src 'self'; font-src 'self'; img-src 'self' blob: data:; connect-src 'self' blob: data: https://huggingface.co https://*.huggingface.co https://*.hf.co; worker-src 'self' blob:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'",
+      "default-src 'none'; script-src 'self' 'wasm-unsafe-eval' blob:; style-src 'self'; font-src 'self'; img-src 'self' https://tile.openstreetmap.org blob: data:; connect-src 'self' blob: data: https://huggingface.co https://*.huggingface.co https://*.hf.co; worker-src 'self' blob:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'",
     )
     const send = (status, data, mime = 'application/json') => {
       res.writeHead(status, { 'Content-Type': mime })
@@ -108,19 +125,23 @@ export function communityServer(db, { secure = true, origin, proxy = false } = {
       if (get) {
         throttle('get' + ip, 600)
         const actor = await member(db, token)
+        if (path === '/api/inventory')
+          return send(200, await inventory(db, actor, url.searchParams.get('cursor')))
+        if (configured() && origin && ['/auth/google', '/auth/google/callback'].includes(path))
+          return await google(req, res, url, db, actor, origin, secure)
         if (path === '/api/board')
-          return send(
-            200,
-            await board(
+          return send(200, {
+            google: configured() && !!origin,
+            ...(await board(
               db,
               actor,
               url.searchParams.get('city') || '',
               Number(url.searchParams.get('page') || 0),
-            ),
-          )
+            )),
+          })
         const img = path.match(/^\/photo\/([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})$/)
         if (img) {
-          const raw = await getPhoto(db, img[1], actor)
+          const raw = await getPhoto(db, img[1], actor, Number(url.searchParams.get('extra') || 0))
           if (raw?.length) return send(200, Buffer.from(raw), 'image/webp')
         }
         return send(404, { error: 'Not found.' })
@@ -163,8 +184,8 @@ export function communityServer(db, { secure = true, origin, proxy = false } = {
         const actor = await member(db, token)
         requireThat(actor, 'Sign in again to continue.', 401)
         throttle('change' + actor.id, 60)
-        const b = await parse(req, 3050000)
-        if (b.photo) throttle('photo' + ip, 15)
+        const b = await parse(req, 10500000)
+        if (b.photo || b.gallery) throttle('photo' + ip, 15)
         return send(200, await change(db, actor, b))
       }
       send(404, { error: 'Not found.' })

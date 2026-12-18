@@ -1,0 +1,151 @@
+.quick {
+  gap: 18px;
+  flex-wrap: wrap;
+  margin: 6px 0 18px;
+}
+.quick button {
+  font-size: 16px;
+}
+.job .actions,
+.trip .actions,
+dialog .actions {
+  gap: 10px;
+  flex-wrap: wrap;
+}
+dialog .actions {
+  margin: 14px 0;
+}
+dialog h3 {
+  margin-top: 19px;
+}
+dialog .actions button,
+.job .actions button {
+  white-space: normal;
+}
+.trip {
+  padding: 18px 0;
+  border-top: 1px solid var(--rule);
+  margin-top: 15px;
+  overflow-wrap: anywhere;
+}
+.trip h3 {
+  margin: 0;
+}
+.trip .link {
+  margin-left: 12px;
+}
+.trip ol {
+  padding-left: 23px;
+}
+.messages {
+  max-height: 31vh;
+  overflow: auto;
+  overflow-wrap: anywhere;
+}
+.messages p {
+  border-bottom: 1px solid var(--rule);
+  padding-bottom: 10px;
+}
+.messages p:last-child {
+  border: 0;
+}
+.gallery {
+  display: flex;
+  gap: 8px;
+  margin: 12px 0;
+}
+.gallery img {
+  max-width: 100%;
+  width: 110px;
+  aspect-ratio: 1.3;
+  object-fit: cover;
+  border-radius: 8px;
+}
+#model canvas,
+#map {
+  width: 100%;
+  max-width: 100%;
+}
+#angle {
+  width: 100%;
+  accent-color: var(--blue);
+}
+dialog.wide {
+  width: min(740px, 95vw);
+}
+#map.leaflet-container {
+  height: min(52vh, 420px);
+  border-radius: 10px;
+  margin: 18px auto;
+  color: #222;
+  background: #edece9;
+}
+#map a {
+  min-height: 0;
+  font-size: inherit;
+}
+#pins {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+dialog [type='checkbox'] {
+  width: 20px;
+  min-height: 20px;
+}
+dialog .solid,
+dialog .outline {
+  white-space: normal;
+}
+dialog label {
+  overflow-wrap: anywhere;
+}
+dialog summary {
+  padding: 12px 0;
+}
+dialog p,
+dialog small {
+  text-wrap: pretty;
+}
+.jobTitle,
+.jobTitle > div,
+.job .row {
+  min-width: 0;
+}
+.job .row {
+  flex-wrap: wrap;
+}
+.jobTitle h3 {
+  overflow-wrap: anywhere;
+}
+#status {
+  overflow-wrap: anywhere;
+}
+@media (max-width: 600px) {
+  .quick {
+    gap: 4px 15px;
+  }
+  .quick button {
+    font-size: 15px;
+  }
+  .job .actions button {
+    min-width: 0;
+  }
+  .jobTitle img {
+    flex: none;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .trip {
+    animation: up 0.19s var(--curve);
+  }
+  .gallery img {
+    transition: transform 0.2s var(--curve);
+  }
+  .gallery a:is(:hover, :focus-visible) img {
+    transform: translateY(-3px);
+  }
+  .messages p:last-child {
+    animation: up 0.18s var(--curve);
+  }
+}
