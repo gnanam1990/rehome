@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rehome | Local furniture exchange</title>
+<meta name="description" content="Give a piece of furniture, find what fits or volunteer to deliver it in your community.">
+<link rel="stylesheet" href="/theme.css">
+<link rel="preload" href="/source.woff2" as="font" type="font/woff2" crossorigin>
+<script type="module" src="/exchange.js"></script>
+</head>
+<body>
+<header>
+<div class="shell mast">
+<a class="brand" href="#market" aria-label="Rehome home">
+<svg width="38" height="37" viewBox="0 0 46 44" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round">
+<path d="M7 21V11q0-7 7-7h10q7 0 7 7v10M7 21h24q7 0 7 6v3H7zm3 9-3 9m28-9 3 9M16 12h5"/>
+</svg>rehome</a>
+<nav aria-label="Main"><a href="#market">Exchange</a><a href="#giving">My listings</a><a href="#volunteer">Volunteer</a></nav>
+<div class="tools"><button class="icon" id="mode" aria-label="Switch theme"></button><button class="link" data-do="ask">Ask Rehome</button><button class="solid" id="session" data-do="auth">Sign in</button></div>
+</div>
+</header>
+<main class="shell" id="main">
+<section id="hero">
+<div class="intro">
+<h1>Got a chair<br>to spare?</h1>
+<p>Give it away or set a price. Pick a time with your neighbour and invite someone you trust to drive.</p>
+<div class="actions"><button class="solid" data-do="list">List furniture <span aria-hidden="true">↗</span></button><a class="inline" href="#browse">Find furniture <span aria-hidden="true">↓</span></a></div>
+</div>
+<figure class="cover"><img src="/armchair.webp" alt="Indigo corduroy lounge chair in afternoon light" fetchpriority="high" width="1536" height="1024">
+<button class="explain" data-do="how"><span aria-hidden="true">i</span> How it works</button></figure>
+</section>
+<div id="status" role="status"></div>
+<section id="browse" tabindex="-1"><p>Loading the exchange…</p></section>
+</main>
+<footer class="shell"><strong>rehome</strong><button class="link" data-do="how">How it works</button><button class="link" data-do="privacy">Privacy &amp; safety</button><button class="link" data-do="ask">Ask Rehome</button></footer>
+<dialog aria-labelledby="heading" id="panel"><div class="dialogHead"><h2 id="heading"></h2><button aria-label="Close" data-do="close" class="icon">×</button></div><div id="inside"></div><p id="error" role="alert"></p></dialog>
+</body></html>
