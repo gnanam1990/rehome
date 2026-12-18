@@ -39,7 +39,7 @@ export function review(run,update,copy){
    node(card,'div','STEP 1 OF 3   ·   INVENTORY','eyebrow')
    node(card,'h2',run.stock+' available pieces for '+run.homes+' homes')
    node(card,'p','We check other reviews before reserving. Pieces already reserved or delivered in this inventory will be skipped.')
-   button(card,'Reserve matches',()=>update('reserve'))
+   button(card,'Reserve matches',()=>update('reserve'),'primary')
    return
  }
  const offers=owner?run.offers:[run.offer]
@@ -93,7 +93,7 @@ export function review(run,update,copy){
      if(offer.changed&&offer.status==='pending')node(card,'p','New offer after rematching. Send the current link.','changed')
      button(tools,'Copy '+offer.name+' link',()=>copy(location.origin+location.pathname+'?run#'+offer.link,offer.name))
    }else if(!owner&&offer.status==='pending'){
-     button(tools,'Accept offer',()=>update('accept'))
+     button(tools,'Accept offer',()=>update('accept'),'primary')
      button(tools,'Decline',()=>update('decline'),'subtle')
    }else if(!owner&&offer.status==='accepted'){
      button(tools,'Withdraw offer',()=>update('withdraw'),'subtle')

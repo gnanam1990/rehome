@@ -2,7 +2,7 @@
 
 REHOME helps a furniture bank decide who can use each piece and how to deliver it. Try two fictional Oak Park scenarios. Plan a delivery for four households in the market, or see how one donated desk can unlock a three-home exchange.
 
-![Furniture available and matches for each home](evidence/market.jpg)
+![Furniture available and matches for each home](docs/ui/after/market-inventory-1280.png)
 
 ## What if a desk disappears after everyone says yes?
 
@@ -25,11 +25,11 @@ Pickup windows describe one simulated local day. Times are saved in this browser
 5. Copy each household link into a separate browser profile. Review the dimensions, furniture subtotal and delivery cost. Try declining one offer. Accepted bundles stay put. If another offer changes, the old link expires and the coordinator must share the updated one.
 6. Once every offer has a response and at least one family has agreed, choose **Create approved route**. Open the driver link in another browser. Mark a stop missed and finish the others. As coordinator choose **Replan missed stops**. The same driver link now shows the remaining cargo.
 
-![Household decisions](evidence/reviews.jpg)
+![Household decisions](docs/ui/after/review-owner-1280.png)
 
-<img src="evidence/offer.jpg" width="300" alt="Maple can accept or decline the $58 offer"> <img src="evidence/driver.jpg" width="300" alt="Driver can confirm a stop or mark it missed">
+<img src="docs/ui/after/review-household-375.png" width="300" alt="Maple can accept or decline the $58 offer"> <img src="evidence/driver.jpg" width="300" alt="Driver can confirm a stop or mark it missed">
 
-[See the two simulated van trips](evidence/routes.jpg). The market saves edits in the browser. **Try two reviews.** Reserve the nine sample pieces. In another tab of the same browser, reopen the market and save the inventory again. Choose **Start a linked review** and try reserving. All nine pieces are busy. Cancel the first plan and retry in the second tab. The nine pieces are free again.
+[See the two simulated van trips](docs/ui/after/market-delivery-1280.png). The market saves edits in the browser. **Try two reviews.** Reserve the nine sample pieces. In another tab of the same browser, reopen the market and save the inventory again. Choose **Start a linked review** and try reserving. All nine pieces are busy. Cancel the first plan and retry in the second tab. The nine pieces are free again.
 
 Linked reviews use the same browser inventory key. New listings get random IDs that survive edits and reloads. Removing and re-adding a listing creates a new piece. Pending, accepted and delivered pieces stay unavailable to linked reviews until released or the owning review expires. Cancelling a route keeps confirmed deliveries protected. Starting a separate simulation creates independent stock. Later browser edits leave the saved offers unchanged. Reporting a piece unavailable also blocks that piece in linked reviews until the reporting review expires. The browser inventory is separate, so put the physical listing on hold there too. The server discards stale updates. Check the latest offer before retrying.
 
@@ -44,6 +44,8 @@ After starting the server, open [Ask the desk](http://localhost:3200/?ask). Ask 
 - "What if we only have the cargo bike?" compares the three vehicles and lists the requests the bike leaves unfilled.
 - "Why didn't Birch get a shelf on the cargo bike?" explains one unfilled request.
 - "Show Maple's receipt" shows the proposed items and the delivered cost.
+
+![Ask the desk: verdict, plan figures, then the listing beside who gets what](docs/ui/after/ask-q1-1280.png)
 
 **What OpenUI does here.** OpenUI arranges the screen. It picks components (`ItemCard`, `MatchList`, `MissingReasons`, `TripPlan`, `VehicleCompare`, `ReceiptCard` and `Note`) and decides their order. Each component holds ids only. The page looks up every name, size, price, trip and distance from the same solver, route planner and receipt builder the market uses (`src/openui/facts.mjs`). Generated buttons can only open a fixed market screen. They never match, reserve, book or save anything.
 
@@ -73,7 +75,7 @@ Willow has room for a 100 cm desk. The only donation is 140 cm wide. Maple can t
 
 A furniture bank can compare that proposal with a direct donation, see all three rooms in 3D, and collect each household’s decision before sending a van. In this fictional example, one donation makes **one additional workspace** possible.
 
-![Three proposed workspaces](evidence/overview.jpg)
+![Three proposed workspaces](docs/ui/after/home-1280.png)
 
 ## Run the demo
 

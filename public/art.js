@@ -59,7 +59,7 @@ export function picture(item){
 }
 
 export function streetMap(homes,trips,index){
- const ink=['#155444','#b95130','#3f64a0','#7c548f']
+ // Colours come from the .streetmap rules in market.css, so the map follows the theme tokens.
  const xy=h=>[310+h.x*50,225-h.y*45]
  const byId=id=>homes.find(h=>h.id===id)
  const depot={x:0,y:0}
@@ -67,11 +67,11 @@ export function streetMap(homes,trips,index){
  for(let i=-5;i<=5;i++)for(let j=-4;j<=4;j++){
    const [x,y]=xy({x:i,y:j})
    const green=(i*11+j*7)%9===2
-   buildings+='<rect x="'+(x-44)+'" y="'+(y-39)+'" width="38" height="33" rx="5" fill="'+(green?'#c7dbc1':'#e3dfd3')+'"/>'
-   if(!green)buildings+='<path d="M'+(x-38)+' '+(y-14)+'v-18h24" stroke="#efebe1" stroke-width="7" fill="none"/>'
+   buildings+='<rect class="'+(green?'park':'blk')+'" x="'+(x-44)+'" y="'+(y-39)+'" width="38" height="33" rx="5"/>'
+   if(!green)buildings+='<path class="roof" d="M'+(x-38)+' '+(y-14)+'v-18h24" stroke-width="7" fill="none"/>'
  }
- for(let i=0;i<11;i++)roads+='<path d="M'+(60+i*50)+' 0v450" stroke="#fffaf2" stroke-width="8"/>'
- for(let i=0;i<9;i++)roads+='<path d="M0 '+(45+i*45)+'h620" stroke="#fffaf2" stroke-width="8"/>'
+ for(let i=0;i<11;i++)roads+='<path class="road" d="M'+(60+i*50)+' 0v450" stroke-width="8"/>'
+ for(let i=0;i<9;i++)roads+='<path class="road" d="M0 '+(45+i*45)+'h620" stroke-width="8"/>'
  trips.forEach((t,i)=>{
    if(i===index)return
    lines+=path(t,i,.21)
@@ -81,15 +81,14 @@ export function streetMap(homes,trips,index){
    for(const h of [...t.order.map(byId),depot]){
      const [x,y]=xy(h);d+=' H'+x+' V'+y
    }
-   return '<path d="'+d+'" fill="none" stroke="'+ink[i%4]+'" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" opacity="'+opacity+'"/>'
+   return '<path class="trip t'+(i%4)+'" d="'+d+'" opacity="'+opacity+'"/>'
  }
  const chosen=trips[index]
  if(chosen)lines+=path(chosen,index,1)
  for(const h of homes){
    const [x,y]=xy(h)
    const n=chosen?.order.indexOf(h.id)??-1
-   const color=n<0?'#79817b':ink[index%4]
-   labels+='<g transform="translate('+x+' '+y+')"><circle r="16" fill="'+color+'" stroke="#fff" stroke-width="3"/><text y="5" fill="white" font-size="15">'+(n<0?'·':n+1)+'</text><rect x="-47" y="-42" rx="7" width="94" height="23" fill="#fff"/><text y="-26" font-size="13" fill="#173b32">'+h.name.slice(0,11).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')+'</text></g>'
+   labels+='<g transform="translate('+x+' '+y+')"><circle class="stopdot'+(n<0?'':' t'+(index%4))+'" r="16"/><text class="stopnum" y="5" font-size="15">'+(n<0?'·':n+1)+'</text><rect class="lbl" x="-47" y="-42" rx="7" width="94" height="23"/><text class="lbltext" y="-26" font-size="13">'+h.name.slice(0,11).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')+'</text></g>'
  }
- return '<svg viewBox="0 0 620 450" role="img" aria-label="Oak Park delivery grid. Stop order is listed below." style="background:#efede4">'+buildings+roads+lines+'<g text-anchor="middle" font-weight="bold">'+labels+'<rect x="276" y="210" width="68" height="30" rx="9" fill="#163f38"/><text x="310" y="230" fill="white" font-size="14">Depot</text></g></svg>'
+ return '<svg class="streetmap" viewBox="0 0 620 450" role="img" aria-label="Oak Park delivery grid. Stop order is listed below.">'+buildings+roads+lines+'<g text-anchor="middle" font-weight="bold">'+labels+'<rect class="depot" x="276" y="210" width="68" height="30" rx="9"/><text class="depottext" x="310" y="230" font-size="14">Depot</text></g></svg>'
 }

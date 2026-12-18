@@ -1,7 +1,7 @@
 import './privateRenderer.mjs'
-import {createContext,createElement as h,useContext} from 'react'
+import {createContext,createElement as h,Fragment,useContext} from 'react'
 import {createLibrary,defineComponent,useTriggerAction} from '@openuidev/react-lang'
-import {ASK_ACTIONS,DESCRIPTIONS,SCREENS,answerProps,noteProps,itemCardProps,matchListProps,missingReasonsProps,tripPlanProps,vehicleCompareProps,receiptCardProps} from '../../src/openui/spec.mjs'
+import {ASK_ACTIONS,DESCRIPTIONS,SCREENS,VEHICLES,answerProps,noteProps,itemCardProps,matchListProps,missingReasonsProps,tripPlanProps,vehicleCompareProps,receiptCardProps} from '../../src/openui/spec.mjs'
 import {picture,streetMap} from '../art.js'
 
 /*
@@ -43,18 +43,53 @@ export function actionTarget(event){
 function OpenButton({action,label}){
  const trigger=useTriggerAction()
  if(!action)return null
- return h('button',{type:'button',className:'subtle askOpen',onClick:()=>trigger(label,undefined,action)},label+' →')
+ return h('div',{className:'askActions'},h('button',{type:'button',className:'askOpen',onClick:()=>trigger(label,undefined,action)},label+' →'))
 }
 const Card=(label,...children)=>h('article',{className:'askCard','aria-label':label},...children)
+const CardOf=(cls,label,...children)=>h('article',{className:'askCard '+cls,'aria-label':label},...children)
+const dim=(label,width)=>h('span',{className:'dim','aria-hidden':'true',style:width?{'--w':width+'%'}:undefined},h('i'),h('b',null,label),h('i'))
 
+/** The plan figures for one vehicle, straight from compareVehicles in the solver facts. */
+export function planFigures(f,vehicle){
+ const r=f?.compare?.find(x=>x.id===vehicle)
+ if(!r)return null
+ return [['Homes served',r.served+' / '+r.homes],['Items matched',r.matched+' / '+r.requested],['Depot trips',String(r.trips)],['Delivered cost',cash(r.total)]]
+}
+const blockVehicle=b=>{const v=b?.props?.vehicle??b?.props?.focus;return VEHICLES.includes(v)?v:null}
+
+/*
+ * The answer layout is fixed by code, whatever order the program lists its blocks in:
+ * verdict (the title) → notes → plan figures → the first block as the main panel, the rest beside it.
+ * A wide table or a single block takes the full width.
+ */
 const Answer=defineComponent({name:'Answer',description:DESCRIPTIONS.Answer,props:answerProps,
  component:function AnswerView({props,renderNode}){
-   return h('section',{className:'askAnswer','aria-label':props.title},h('h2',null,props.title),renderNode(props.blocks))
+   const f=useFacts()
+   const blocks=Array.isArray(props.blocks)?props.blocks:[]
+   const notes=blocks.filter(b=>b?.typeName==='Note'),rest=blocks.filter(b=>b?.typeName!=='Note')
+   const vehicle=rest.map(blockVehicle).find(Boolean)??f?.vehicle
+   const figures=planFigures(f,vehicle)
+   const [main,...side]=rest
+   const wide=!side.length||main?.typeName==='VehicleCompare'
+   return h('section',{className:'askAnswer','aria-label':props.title},
+    h('header',{className:'askHero'},
+     h('p',{className:'askKicker'},'Answer'+(f&&vehicle?' · '+vehicleName(f,vehicle)+' plan':'')),
+     h('h2',null,props.title),
+     dim('Figures from the solver')),
+    notes.length?h('div',{className:'askNotes'},...notes.map((n,i)=>h(Fragment,{key:'note'+i},renderNode(n)))):null,
+    figures&&h('dl',{className:'askKpis','aria-label':'The whole plan with the '+vehicleName(f,vehicle).toLowerCase()},
+     ...figures.map(([label,value])=>h('div',{key:label},h('dt',null,label),h('dd',null,value)))),
+    main?h('div',{className:'askGrid'+(wide?' wide':'')},
+     h('div',{className:'askMain'},renderNode(main)),
+     side.length?h('div',{className:'askSide'},...side.map((b,i)=>h(Fragment,{key:'side'+i},renderNode(b)))):null):null)
  }})
 
+const NOTE_TAG={info:['i','Note'],warn:['!','Check'],ok:['✓','All set']}
 const Note=defineComponent({name:'Note',description:DESCRIPTIONS.Note,props:noteProps,
  component:function NoteView({props}){
-   return h('p',{className:'askNote '+(props.tone??'info')},props.text)
+   const tone=NOTE_TAG[props.tone]?props.tone:'info'
+   const [icon,word]=NOTE_TAG[tone]
+   return h('p',{className:'askNote '+tone},h('span',{className:'askNoteTag'},h('span',{className:'askNoteIcon','aria-hidden':'true'},icon),word),h('span',null,props.text))
  }})
 
 const ItemCard=defineComponent({name:'ItemCard',description:DESCRIPTIONS.ItemCard,props:itemCardProps,
@@ -65,7 +100,7 @@ const ItemCard=defineComponent({name:'ItemCard',description:DESCRIPTIONS.ItemCar
    const rows=f.itemHomes[vehicle][item.id]
    return Card(item.name,
     h('div',{className:'askItem'},
-     h('div',{className:'art',dangerouslySetInnerHTML:{__html:picture(item)}}),
+     h('div',{className:'askArt'},h('div',{className:'art',dangerouslySetInnerHTML:{__html:picture(item)}}),dim(item.width+' cm wide',Math.max(45,Math.min(100,Math.round(item.width/1.6))))),
      h('div',null,h('h3',null,item.name),
       h('p',null,size(item)+' · '+item.weight+' kg · '+item.litres+' L'),
       h('p',null,(item.price?cash(item.price):'Free')+' + '+cash(f.fee)+' delivery · '+(item.ready?'Ready at the depot':item.available?'Awaiting donor pickup':'On hold')))),
@@ -113,7 +148,7 @@ const TripPlan=defineComponent({name:'TripPlan',description:DESCRIPTIONS.TripPla
    const all=f.plans[props.vehicle].trips
    const trips=props.tripIds.map(id=>byId(all,id)).filter(Boolean)
    const v=byId(f.vehicles,props.vehicle)
-   return Card('Delivery trips',
+   return CardOf('askTrips','Delivery trips',
     h('h3',null,v.name+' · '+all.length+' depot '+(all.length===1?'trip':'trips')),
     h('div',{className:'askMap',dangerouslySetInnerHTML:{__html:streetMap(f.homes,all,all.indexOf(trips[0]))}}),
     ...trips.map(t=>h('div',{key:t.id,className:'askTrip'},
@@ -130,7 +165,7 @@ const VehicleCompare=defineComponent({name:'VehicleCompare',description:DESCRIPT
    const head=['Vehicle','Homes served','Items matched','Depot trips','Blocks','Delivered cost']
    return Card('Vehicle comparison',
     h('h3',null,'Cargo bike, van and truck'),
-    h('table',{className:'askTable compare'},
+    h('table',{className:'askTable compare num',tabIndex:0,'aria-label':'Vehicle comparison'},
      h('thead',null,h('tr',null,...head.map(c=>h('th',{key:c,scope:'col'},c)))),
      h('tbody',null,...f.compare.map(r=>h('tr',{key:r.id,className:r.id===props.focus?'focus':undefined,'aria-current':r.id===props.focus?'true':undefined},
       h('th',{scope:'row'},vehicleName(f,r.id)),h('td',null,r.served+' / '+r.homes),h('td',null,r.matched+' / '+r.requested),
@@ -145,7 +180,7 @@ const ReceiptCard=defineComponent({name:'ReceiptCard',description:DESCRIPTIONS.R
    const r=f.receipts[props.vehicle][home.id]
    return Card('Proposed receipt',
     h('h3',null,home.name+' · '+vehicleName(f,props.vehicle)),
-    h('table',{className:'askTable'},h('tbody',null,
+    h('table',{className:'askTable num'},h('tbody',null,
      ...r.itemIds.map(id=>{const d=byId(f.items,id);return h('tr',{key:id},h('th',{scope:'row'},d.name),h('td',null,d.price?cash(d.price):'Free'))}),
      h('tr',null,h('th',{scope:'row'},'Delivery'),h('td',null,cash(r.delivery))),
      h('tr',{className:'total'},h('th',{scope:'row'},'Total'),h('td',null,cash(r.total)+' of '+cash(r.budget))))),
