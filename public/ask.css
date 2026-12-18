@@ -1,0 +1,44 @@
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.ask nav{display:flex;gap:6px}
+.askDesk{display:grid;gap:16px;margin-bottom:28px}
+.askForm{display:flex;gap:10px;align-items:end;flex-wrap:wrap}
+.askForm input{flex:1 1 320px}
+.askVehicle{display:grid;gap:4px;font-size:12px;color:var(--muted);min-width:150px}
+.askExamples{display:flex;flex-wrap:wrap;gap:6px}
+.askExamples button{border:1px solid var(--line);border-radius:20px;padding:6px 12px;background:#fff}
+.askError{color:var(--rust);font-weight:600}
+.askResult{display:grid;gap:12px}
+.askAsked{display:flex;flex-wrap:wrap;gap:8px;align-items:center;max-width:none}
+.badge{font-size:12px;font-weight:700;border-radius:20px;padding:3px 10px;background:#e4efe7;color:#265d49}
+.badge.live{background:#163f38;color:#fff}
+.badge.sample{background:#f6e7d8;color:#8a3f22}
+.askAnswer{display:grid;gap:14px}
+.askAnswer h2{font-size:26px;margin:4px 0 0}
+.askCard{background:#fff;border:1px solid #dde1d9;border-radius:17px;padding:16px 18px;display:grid;gap:10px;overflow:hidden}
+.askCard h3{margin:0;font-size:18px}
+.askItem{display:grid;grid-template-columns:180px minmax(0,1fr);gap:16px;align-items:center}
+.askItem .art{border-radius:12px}
+.askItem .art svg{height:130px}
+.askTable{width:100%;border-collapse:collapse;font-size:14px}
+.askTable caption{text-align:left;color:var(--muted);font-size:12px;padding-bottom:4px}
+.askTable th,.askTable td{text-align:left;padding:7px 8px;border-top:1px solid #edf0ea}
+.askTable thead th{font-size:12px;color:var(--muted);border-top:0}
+.askTable tr.assigned td,.askTable tr.focus{background:#eef5ef;font-weight:600}
+.askTable tr.space td,.askTable tr.van td,.askTable tr.budget td,.askTable tr.taken td{color:#8a3f22}
+.askTable tr.total th,.askTable tr.total td{font-weight:700}
+.compare{overflow-x:auto;display:block}
+.askHomes,.askGaps{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.askHomes li,.askGaps li{border-top:1px solid #edf0ea;padding-top:8px;display:grid;gap:2px}
+.askHomes .row{display:flex;justify-content:space-between;gap:8px}
+.pill.warm{background:#f6e7d8;color:#8a3f22}
+.askGaps li{grid-template-columns:minmax(0,1fr) auto;align-items:center}
+.askGaps span{color:#8a3f22;font-weight:600;font-size:13px}
+.askMap svg{width:100%;height:auto;border-radius:12px}
+.askTrip ol{margin:4px 0 0;padding-left:20px;color:var(--muted)}
+.askNote{border-left:4px solid #b8c7bc;background:#f2f5ef;border-radius:10px;padding:10px 14px;color:var(--ink);max-width:none}
+.askNote.warn{border-color:#cf643e;background:#fbf0e8}
+.askNote.ok{border-color:#2f7a5c}
+.muted{color:var(--muted);font-size:13px}
+.askOpen{justify-self:start}
+.askSource pre{white-space:pre-wrap;background:#f2f5ef;border-radius:10px;padding:12px;font-size:12px;overflow:auto}
+@media (max-width:640px){.askItem{grid-template-columns:1fr}.ask .top{flex-wrap:wrap;height:auto;padding:10px 0}}

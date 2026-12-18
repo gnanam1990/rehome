@@ -53,10 +53,10 @@ export function validate({homes,items,vehicle,fee}){
    valid(typeof d.available==='boolean'&&categories.includes(d.kind),'Invalid stock or category.')
  }
 }
-function loadable(d,v){
+export function loadable(d,v){
  return d.weight<=v.weight&&volume(d)<=v.litres&&d.width<=v.box[0]&&d.depth<=v.box[1]&&d.height<=v.box[2]
 }
-const fits=(d,h)=>d.width<=h.width&&d.depth<=h.depth
+export const fits=(d,h)=>d.width<=h.width&&d.depth<=h.depth
 
 // A household can request one item per category. Enumerate its affordable bundles.
 function bundles(h,s){

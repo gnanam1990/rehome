@@ -35,6 +35,38 @@ Linked reviews use the same browser inventory key. New listings get random IDs t
 
 Anyone with a link can act in its role. The coordinator can copy invitations. A household can withdraw until route creation. Drivers see delivery labels, grid locations and cargo dimensions. Keep links private, use fictional names and save the coordinator URL before closing it. Links last 24 hours. Expired snapshots are cleared when new ones are created. Offline mode supports planning only.
 
+## Ask the desk (OpenUI)
+
+After starting the server, open [Ask the desk](http://localhost:3200/?ask). Ask a question about the fictional Oak Park sample in your own words and get back a screen built for that question:
+
+- "Who can take the Walnut writing desk?" shows the listing and why each household can or cannot take it.
+- "Plan deliveries with the van" shows the depot trips on the street map.
+- "What if we only have the cargo bike?" compares the three vehicles and lists the requests the bike leaves unfilled.
+- "Why didn't Birch get a shelf on the cargo bike?" explains one unfilled request.
+- "Show Maple's receipt" shows the proposed items and the delivered cost.
+
+**What OpenUI does here.** OpenUI arranges the screen. It picks components (`ItemCard`, `MatchList`, `MissingReasons`, `TripPlan`, `VehicleCompare`, `ReceiptCard` and `Note`) and decides their order. Each component holds ids only. The page looks up every name, size, price, trip and distance from the same solver, route planner and receipt builder the market uses (`src/openui/facts.mjs`). Generated buttons can only open a fixed market screen. They never match, reserve, book or save anything.
+
+**Modes.**
+- **Replay** is the default and needs no key. Code reads the question, finds the item, household and vehicle it names, and builds the screen.
+- **Live**: set `GENERATION_MODE=live`, `THESYS_API_KEY` and `MODEL_NAME` before `npm start`. `MODEL_BASE_URL` is optional and must use https; the default is `https://api.thesys.dev/v1`. The model gets the question inside `<untrusted>` tags plus ids and kinds only: no names, sizes or prices. Its reply must pass the OpenUI parser and Rehome's own checks:
+  - known components and ids only, and ids that belong to the vehicle named
+  - one navigation action per component, to the right screen
+  - no digits or links in its text
+  - at most 12,000 characters, 40 nodes and 6 levels deep
+
+  If the reply fails those checks, the provider fails, or the live budget is spent (30 calls per 10 minutes per server), the page shows the code-built screen and says why. A badge always shows **Replay** or **Live model**.
+- **Offline**: opened from `dist/REHOME.html` as a file, or when the server cannot be reached, the page builds the replay screen in the browser.
+
+**Limits.**
+- Ask always uses the fictional sample. Edits you make in the market (saved in your browser) do not change its answers.
+- Replay understands the five kinds of question above. Anything else gets the overview.
+- The server checks the whole live reply before sending any of it, so the page receives it in one piece rather than token by token.
+- Live mode has only been tested against a mocked provider. No real Thesys call was made while building this.
+- In live mode the model writes the title and note sentences. The checks block digits, names in markup and links, but they do not prove a sentence agrees with the facts. The figures always come from the solver.
+- The route has no login because it reads only the built-in sample. The live budget is per process and in memory, so anyone who can reach the server can use it up; after that, answers fall back to replay.
+- React, OpenUI and zod make the single-file build larger (about 1.4 MB).
+
 ## Try the three-home exchange
 
 Willow has room for a 100 cm desk. The only donation is 140 cm wide. Maple can take it and pass a 120 cm desk to Birch. Birch can then offer its 100 cm desk to Willow.
