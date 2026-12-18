@@ -1,6 +1,7 @@
 import {sample,validate,categories,vehicles,match,makeTrips} from '../src/market.mjs'
 import {isReady,missPickup} from '../src/pickup.mjs'
 import {picture,streetMap} from './art.js'
+import {keepFocus} from './focus.js'
 
 const $=s=>document.getElementById(s)
 const clean=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&#39;')
@@ -19,11 +20,12 @@ document.title='REHOME · Furniture market'
 document.body.className='market'
 document.body.innerHTML=`
 <header><div class="wrap top">${logo}
-<nav aria-label="Market sections"><button data-tab="inventory">Furniture</button><button data-tab="households">Households</button><button data-tab="delivery">Delivery</button></nav>
-<a href="?ask" class="market-link">Ask the desk ↗</a><a href="?" class="market-link">Desk exchange ↗</a></div></header>
+<nav aria-label="Market sections"><button data-tab="inventory"><span class="num" aria-hidden="true">01</span>Furniture</button><button data-tab="households"><span class="num" aria-hidden="true">02</span>Households</button><button data-tab="delivery"><span class="num" aria-hidden="true">03</span>Delivery</button></nav>
+<div class="links"><a href="?ask" class="market-link">Ask the desk ↗</a><a href="?" class="market-link">Desk exchange ↗</a></div></div></header>
 <main class="wrap">
-<section class="market-title"><div><div class="eyebrow">OAK PARK &nbsp; / &nbsp; COMMUNITY FURNITURE BANK</div>
-<h1 id="title"></h1><p id="introText"></p></div>
+<section class="market-title"><div><div class="eyebrow">Oak Park / Community furniture bank</div>
+<h1 id="title"></h1><p id="introText"></p>
+<div class="dim sheet" aria-hidden="true"><i></i><b id="sheetLabel">Sheet 02 · Furniture market · sizes in cm</b><i></i></div></div>
 <div class="tools"><button class="subtle" id="undo">↶ Undo</button><button id="primary"></button></div></section>
 <section id="summaryBar" aria-label="Match summary"></section>
 <div id="message" role="status" aria-live="polite"></div>
@@ -50,7 +52,7 @@ function bar(value,limit){
  return '<div class="meter"><i style="width:'+Math.min(100,limit?100*value/limit:0)+'%"></i></div>'
 }
 const nextTab=(key,label)=>'<button class="textlink" data-tab="'+key+'">'+label+' →</button>'
-const buttons=(action,k,label,cls='subtle')=>'<button class="'+cls+'" data-action="'+action+'" data-index="'+k+'">'+label+'</button>'
+const buttons=(action,k,label,cls='subtle',what='')=>'<button class="'+cls+'" data-action="'+action+'" data-index="'+k+'">'+label+(what?'<span class="sr-only"> '+what+'</span>':'')+'</button>'
 function household(h,i,full){
  const list=plan.matches.filter(m=>m.home.id===h.id)
  const unmet=plan.missing.filter(m=>m.home.id===h.id)
@@ -63,7 +65,7 @@ function household(h,i,full){
  <span class="pill ${unmet.length?'warm':''}">${list.length} / ${h.needs.length} matched</span></div>
  <p>${full?'Item limit · '+px(h):list.map(m=>cap(m.item.kind)).join(' · ')||'No items assigned'}</p></div></div>
  ${full?'<ul>'+contents+'</ul>':''}
- <div class="row cost"><span>${cash(spend)} <span>of ${cash(h.budget)}</span></span>${buttons('home',i,'Edit needs')}</div>
+ <div class="row cost"><span>${cash(spend)} <span>of ${cash(h.budget)}</span></span>${buttons('home',i,'Edit needs','subtle',clean(h.name))}</div>
  ${bar(spend,h.budget)}
  </article>`
 }
@@ -80,13 +82,13 @@ function cards(){
  $('cards').innerHTML=visible.map(([d,i])=>{
    const assignment=plan.matches.find(m=>m.item.id===d.id)
    return `<article class="stock ${d.available?'':'paused'}">
-    <button data-action="edit" data-index="${i}" class="open" aria-label="Edit ${clean(d.name)}">${picture(d)}
+    <button data-action="edit" data-index="${i}" class="open"><span class="sr-only">Edit </span>${picture(d)}
     <span class="tag">${d.available?d.price?cash(d.price):'Free':'On hold'}</span>
-    <span class="description"><b>${clean(d.name)}</b><small>${px(d)} · ${d.weight} kg</small>
+    <span class="description"><b>${clean(d.name)}</b><span class="dim" aria-hidden="true" style="--w:${Math.max(45,Math.min(100,Math.round(d.width/1.6)))}%"><i></i><b>${Number(d.width)} cm</b><i></i></span><small>${px(d)} · ${d.weight} kg</small>
     ${d.pickup?`<small class="pickupNote">${d.pickup.missed?'Missed':d.pickup.collected?'Collected':'Pickup'} ${d.pickup.start}&ndash;${d.pickup.end}${d.pickup.backupStart?`<br>Backup ${d.pickup.backupStart}&ndash;${d.pickup.backupEnd}`:''}</small>`:''}</span></button>
     <div class="itemFoot"><span>${assignment?'→ '+clean(assignment.home.name):!d.available?'Unavailable':isReady(d)?'Available':d.pickup?.missed?'Pickup missed':'Awaiting pickup'}</span>
-     ${buttons('toggle',i,d.available?'Hold':'Restore')}</div>
-    ${d.pickup&&!d.pickup.collected?(d.pickup.missed?buttons('edit',i,'Reschedule','rebook'):buttons('missPickup',i,'Mark pickup missed','rebook')):''}
+     ${buttons('toggle',i,d.available?'Hold':'Restore','subtle',clean(d.name))}</div>
+    ${d.pickup&&!d.pickup.collected?(d.pickup.missed?buttons('edit',i,'Reschedule','rebook',clean(d.name)):buttons('missPickup',i,'Mark pickup missed','rebook',clean(d.name))):''}
    </article>`
  }).join('')||'<p class="empty">No matching listings. Try another filter or add a piece.</p>'
 }
@@ -124,7 +126,8 @@ function delivery(){
  ${t&&location.protocol!=='file:'?'<button class="dispatchStart" data-action="review">Review with households →</button>':''}
  ${nextTab('households','Review household needs')}</aside></div>`
 }
-function render(){
+function render(){keepFocus(draw)}
+function draw(){
  plan=match(state);trips=makeTrips(plan.matches,state.vehicle)
  const requested=plan.matches.length+plan.missing.length
  const donating=plan.matches.filter(m=>!m.item.price).length
@@ -135,7 +138,8 @@ function render(){
    households:['Household requests','Adjust budgets, available space and needs to see how the allocations change.','Browse furniture',households],
    delivery:['Shared deliveries','Compare the cargo bike, van and truck. Select a trip to see the load and drop-off order.','View itinerary',delivery]
  }[tab]
- $('title').textContent=title;$('introText').textContent=sub
+ $('title').textContent=title;document.title='REHOME · '+title;$('introText').textContent=sub
+ $('sheetLabel').textContent='Sheet 0'+(['inventory','households','delivery'].indexOf(tab)+2)+' · '+title+' · sizes in cm'
  $('primary').textContent=cta
  $('primary').disabled=tab==='inventory'&&state.items.length>=12||tab==='delivery'&&!trips.length
  $('undo').disabled=!history.length
@@ -230,6 +234,8 @@ function edit(isHome,index){
 function page(key){
  tab=key;notice='';render()
  window.scrollTo(0,0)
+ // A new section replaces the page body: start the reader at its heading.
+ $('title').tabIndex=-1;$('title').focus({preventScroll:true})
 }
 function showRun(){
  const modal=$('editor')

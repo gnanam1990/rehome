@@ -1,0 +1,224 @@
+[
+ {
+  "scheme": "light",
+  "w": 375,
+  "name": "home",
+  "serious": []
+ },
+ {
+  "scheme": "light",
+  "w": 375,
+  "name": "market",
+  "serious": []
+ },
+ {
+  "scheme": "light",
+  "w": 375,
+  "name": "households",
+  "serious": []
+ },
+ {
+  "scheme": "light",
+  "w": 375,
+  "name": "delivery",
+  "serious": []
+ },
+ {
+  "scheme": "light",
+  "w": 375,
+  "name": "ask-empty",
+  "serious": []
+ },
+ {
+  "scheme": "light",
+  "w": 375,
+  "name": "ask:Who can take the Wal",
+  "serious": []
+ },
+ {
+  "scheme": "light",
+  "w": 375,
+  "name": "ask:Plan deliveries with",
+  "serious": []
+ },
+ {
+  "scheme": "light",
+  "w": 375,
+  "name": "ask:What if we only have",
+  "serious": []
+ },
+ {
+  "smallTargets375Ask": []
+ },
+ {
+  "smallTargets375Market": []
+ },
+ {
+  "scheme": "light",
+  "w": 1280,
+  "name": "home",
+  "serious": []
+ },
+ {
+  "scheme": "light",
+  "w": 1280,
+  "name": "market",
+  "serious": []
+ },
+ {
+  "scheme": "light",
+  "w": 1280,
+  "name": "households",
+  "serious": []
+ },
+ {
+  "scheme": "light",
+  "w": 1280,
+  "name": "delivery",
+  "serious": []
+ },
+ {
+  "scheme": "light",
+  "w": 1280,
+  "name": "ask-empty",
+  "serious": []
+ },
+ {
+  "scheme": "light",
+  "w": 1280,
+  "name": "ask:Who can take the Wal",
+  "serious": []
+ },
+ {
+  "kpiHeights": [
+   82,
+   82,
+   82,
+   82
+  ]
+ },
+ {
+  "scheme": "light",
+  "w": 1280,
+  "name": "ask:Plan deliveries with",
+  "serious": []
+ },
+ {
+  "kpiHeights": [
+   82,
+   82,
+   82,
+   82
+  ]
+ },
+ {
+  "scheme": "light",
+  "w": 1280,
+  "name": "ask:What if we only have",
+  "serious": []
+ },
+ {
+  "kpiHeights": [
+   82,
+   82,
+   82,
+   82
+  ]
+ },
+ {
+  "scheme": "dark",
+  "w": 375,
+  "name": "home",
+  "serious": []
+ },
+ {
+  "scheme": "dark",
+  "w": 375,
+  "name": "market",
+  "serious": []
+ },
+ {
+  "scheme": "dark",
+  "w": 375,
+  "name": "households",
+  "serious": []
+ },
+ {
+  "scheme": "dark",
+  "w": 375,
+  "name": "delivery",
+  "serious": []
+ },
+ {
+  "scheme": "dark",
+  "w": 375,
+  "name": "ask-empty",
+  "serious": []
+ },
+ {
+  "scheme": "dark",
+  "w": 375,
+  "name": "ask:Who can take the Wal",
+  "serious": []
+ },
+ {
+  "scheme": "dark",
+  "w": 375,
+  "name": "ask:Plan deliveries with",
+  "serious": []
+ },
+ {
+  "scheme": "dark",
+  "w": 375,
+  "name": "ask:What if we only have",
+  "serious": []
+ },
+ {
+  "scheme": "dark",
+  "w": 1280,
+  "name": "home",
+  "serious": []
+ },
+ {
+  "scheme": "dark",
+  "w": 1280,
+  "name": "market",
+  "serious": []
+ },
+ {
+  "scheme": "dark",
+  "w": 1280,
+  "name": "households",
+  "serious": []
+ },
+ {
+  "scheme": "dark",
+  "w": 1280,
+  "name": "delivery",
+  "serious": []
+ },
+ {
+  "scheme": "dark",
+  "w": 1280,
+  "name": "ask-empty",
+  "serious": []
+ },
+ {
+  "scheme": "dark",
+  "w": 1280,
+  "name": "ask:Who can take the Wal",
+  "serious": []
+ },
+ {
+  "scheme": "dark",
+  "w": 1280,
+  "name": "ask:Plan deliveries with",
+  "serious": []
+ },
+ {
+  "scheme": "dark",
+  "w": 1280,
+  "name": "ask:What if we only have",
+  "serious": []
+ }
+]

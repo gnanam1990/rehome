@@ -1,5 +1,6 @@
 import {review} from './reviews.js'
 import {streetMap} from './art.js'
+import {keepFocus} from './focus.js'
 const $=id=>document.getElementById(id)
 const key=location.hash.slice(1)
 const logo=document.querySelector('.logo').outerHTML
@@ -8,7 +9,8 @@ document.title='REHOME · Delivery run'
 document.body.className='market'
 document.body.innerHTML=`<header><div class="wrap top">${logo}<b id="mode">Opening run…</b><a href="?market" class="market-link">Furniture market ↗</a></div></header>
 <main class="wrap">
-<div class="market-title"><div><div class="eyebrow">OAK PARK &nbsp; / &nbsp; DISPATCH</div><h1 id="runTitle">Delivery run</h1><p id="instructions"></p></div>
+<div class="market-title"><div><div class="eyebrow">Oak Park / Dispatch</div><h1 id="runTitle">Delivery run</h1><p id="instructions"></p>
+<div class="dim sheet" aria-hidden="true"><i></i><b>Sheet 06 · Review and dispatch · sizes in cm</b><i></i></div></div>
 <div class="tools" id="runActions"></div></div>
 <p id="runMessage" role="status"></p><section id="reviews" hidden></section>
 <div class="layout dispatch" id="board" hidden><div class="map">
@@ -82,7 +84,7 @@ function paint(run){
      catch{window.prompt('Copy driver link',address(run.driver))}
    }
  }else if(!missed){
-   const b=label($('next'),'button','Confirm '+stops[completed].name+' delivery')
+   const b=label($('next'),'button','Confirm '+stops[completed].name+' delivery','primary')
    b.onclick=()=>update('confirm')
    if(!run.legacy)label($('next'),'button','Mark stop missed','subtle').onclick=()=>update('miss')
  }
@@ -107,7 +109,7 @@ async function update(action,itemId){
      return
    }
    if(reply.rev>latest)$('runMessage').textContent=''
-   paint(reply)
+   keepFocus(()=>paint(reply))
  }catch{$('runMessage').textContent='Connection lost. Retrying…'}
  finally{if(action)writing=false}
 }

@@ -1,6 +1,7 @@
 import {shared,connect,copyLink,request,address,householdView} from './share.js'
 import {initial,transition,snapshot} from '../src/plan.mjs'
 import {roomView} from './rooms.js'
+import {keepFocus} from './focus.js'
 const $=id=>document.getElementById(id)
 let state=initial(), preview=true, remote=null, submit, showHousehold
 const nodes=[]
@@ -33,7 +34,11 @@ function act(action,data={}){
  }catch(e){$('live').textContent=e.message}
 }
 const measure=d=>d.width+' × '+d.depth+' cm'
-function render(){
+// A measured-drawing line: the desk's width drawn against the width of the space it goes into.
+// The label sits on its own row, so only the drawn line is scaled to the desk-to-space ratio.
+const dim=(label,pct,cls)=>'<span class="dim '+cls+'" style="--w:'+pct+'%"><b>'+label+'</b><span class="rule"><i></i><i></i></span></span>'
+function render(){keepFocus(draw)}
+function draw(){
  const s=remote||snapshot(state),{phase,plan,route,actual}=s
  const draft=phase==='draft',pending=phase==='pending',done=phase==='complete'
  const byId=id=>s.items.find(item=>item.id===id)
@@ -42,7 +47,7 @@ function render(){
  if(!shared)$('reset').disabled=phase==='delivering'
  if(!shared)$('connect').disabled=!draft
  $('live').textContent=s.locked.length?'Opted out: '+s.locked.map(house).join(', ')+'. Their desks stay put.':''
- $('steps').querySelectorAll('span').forEach((a,i)=>a.classList.toggle('active',i===(draft?0:pending?1:2)))
+ $('steps').querySelectorAll('span').forEach((a,i)=>{const on=i===(draft?0:pending?1:2);a.classList.toggle('active',on);on?a.setAttribute('aria-current','step'):a.removeAttribute('aria-current')})
  $('headline').textContent=done?'Three homes, three desks.':pending?'Everyone gets a say.':!draft?'Follow the handoffs.':!k?'No match this time.':k===3?'One desk, three homes.':k===2?'One swap, two homes.':'A direct match.'
  $('summary').textContent=done?'One additional home now has a desk. All three desks fit their assigned spaces.':
    pending?'Simulate each household’s answer. A decline protects their setup and triggers a new match.':
@@ -65,7 +70,9 @@ function render(){
     step<s.stops?'Delivered':agreed?'Agreed':pending?'Waiting':'Stop 0'+(step+1)
    meta.innerHTML='<strong>'+h.name+'</strong><span class="badge">'+status+'</span>'
    view?.show(item)
-   caption.innerHTML='<div class="row"><b>'+(item?item.name+' desk':'Needs a desk')+'</b><small>'+(item?measure(item):'Open space')+'</small></div><p>Space: '+measure(h)+'</p>'
+   const pct=item?Math.max(30,Math.min(100,Math.round(100*item.width/h.width))):0
+   caption.innerHTML='<div class="row"><b>'+(item?item.name+' desk':'Needs a desk')+'</b>'+(item?'':'<small>Open space</small>')+'</div>'+
+    '<div class="fit">'+(item?dim('Desk '+measure(item),pct,'item'):'')+dim('Space '+measure(h),100,'space')+'</div>'
    const detail=document.createElement('p')
    detail.textContent=preview&&step>=0?'From '+house(route[step].from)+(old?' · Pass on '+old.name:' · First desk'):item?'Width left: '+(h.width-item.width)+' cm':'Waiting for a suitable donation'
    caption.append(detail)
@@ -107,18 +114,18 @@ function render(){
      holder.append(field);fields.append(holder)
    }
    box.append(fields)
-   const btn=button(box,k?'Review handoffs →':s.suggestion?'Try suggested size →':'No available match',()=>k?act('request'):act('offer',s.suggestion),'',!k&&!s.suggestion)
+   const btn=button(box,k?'Review handoffs →':s.suggestion?'Try suggested size →':'No available match',()=>k?act('request'):act('offer',s.suggestion),'primary',!k&&!s.suggestion)
  }else if(pending){
    describe('SIMULATED CONSENT',s.approved.length+' of '+k+' agreed','No desks move until every affected household agrees.')
    if(!preview)button(box,'View proposal',()=>{preview=true;render()},'subtle',preview)
  }else if(done){
    describe('DELIVERY COMPLETE','One more workspace',route.map(t=>house(t.from)).concat('Willow').join(' → '))
-   if(!shared)button(box,'Try another donation',()=>act('reset'))
+   if(!shared)button(box,'Try another donation',()=>act('reset'),'primary')
  }else{
    const stop=route[s.stops]
    const pickup=byId(s.homes.find(h=>h.id===stop.to).current)
    describe('VAN · STOP '+(s.stops+1)+' OF '+k,house(stop.from)+' → '+house(stop.to),'Deliver '+byId(stop.item).name+(pickup?' and collect '+pickup.name:' to complete the route')+'.')
-   button(box,'Confirm delivery →',()=>act('deliver'))
+   button(box,'Confirm delivery →',()=>act('deliver'),'primary')
  }
 }
 $('reset').onclick=()=>act('reset')

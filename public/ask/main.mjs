@@ -14,6 +14,7 @@ import {VEHICLES} from '../../src/openui/spec.mjs'
  * builds the replay program locally. Generated actions only navigate to fixed market screens.
  */
 
+const MAX_QUESTION=500
 const EXAMPLES=['Who can take the Walnut writing desk?','Plan deliveries with the van','What if we only have the cargo bike?',"Why didn't Birch get a shelf on the cargo bike?","Show Maple's receipt"]
 const VEHICLE_NAMES={bike:'Cargo bike',van:'Small van',truck:'Box truck'}
 const REASON_TEXT={
@@ -39,28 +40,39 @@ function AskDesk(){
  const [result,setResult]=useState(null)
  const [streaming,setStreaming]=useState(false)
  const [error,setError]=useState('')
+ const [retry,setRetry]=useState(null)
  const abort=useRef(null)
+ const focusAnswer=useRef(false)
  useEffect(()=>()=>abort.current?.abort(),[])
+ // After a chip or Retry the control that was pressed is gone or busy: take the reader to the answer.
+ useEffect(()=>{
+   if(streaming||!result?.program||!focusAnswer.current)return
+   focusAnswer.current=false
+   const heading=document.querySelector('.askAnswer h2')
+   if(heading){heading.tabIndex=-1;heading.focus({preventScroll:false})}
+ },[streaming,result])
 
- async function ask(text){
+ async function ask(text,v=vehicle){
    const q=text.trim()
-   if(!q||q.length>500)return setError('Ask a question of 1–500 characters.')
+   if(streaming)return
+   if(!q||q.length>MAX_QUESTION){setRetry(null);return setError('Ask a question of 1–500 characters.')}
    abort.current?.abort()
    const controller=new AbortController()
    abort.current=controller
-   setAsked({question:q,vehicle});setError('');setResult(null)
-   if(location.protocol==='file:')return setResult(localAnswer(q,vehicle,'offline'))
+   setAsked({question:q,vehicle:v});setError('');setRetry(null);setResult(null)
+   if(location.protocol==='file:')return setResult(localAnswer(q,v,'offline'))
    setStreaming(true)
    try{
-     const res=await fetch('/api/ask',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({question:q,vehicle}),signal:controller.signal})
+     const res=await fetch('/api/ask',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({question:q,vehicle:v}),signal:controller.signal})
      if(!res.ok){
        const body=await res.json().catch(()=>({}))
        setError(body.error||'The desk could not answer. Try again.')
+       setRetry({question:q,vehicle:v})
        return
      }
-     if(res.headers.get('X-Facts-Digest')!==factsDigest(askFacts(vehicle))){
+     if(res.headers.get('X-Facts-Digest')!==factsDigest(askFacts(v))){
        await res.body?.cancel()
-       return setResult(localAnswer(q,vehicle,'digest'))
+       return setResult(localAnswer(q,v,'digest'))
      }
      const mode=res.headers.get('X-Mode')==='live'?'live':'replay'
      const reason=res.headers.get('X-Mode-Reason')||'replay-default'
@@ -75,7 +87,7 @@ function AskDesk(){
      }
      setResult({mode,reason,program:program+decoder.decode()})
    }catch(e){
-     if(!controller.signal.aborted)setResult(localAnswer(q,vehicle,'unreachable'))
+     if(!controller.signal.aborted)setResult(localAnswer(q,v,'unreachable'))
    }finally{
      if(abort.current===controller)setStreaming(false)
    }
@@ -87,30 +99,46 @@ function AskDesk(){
  }
 
  const facts=asked?askFacts(asked.vehicle):null
+ const near=question.length>=MAX_QUESTION-100
  return h('div',{className:'askDesk'},
   h('form',{className:'askForm',onSubmit:e=>{e.preventDefault();ask(question)}},
-   h('label',{htmlFor:'askQuestion',className:'sr-only'},'Ask about the furniture plan'),
-   h('input',{id:'askQuestion',type:'text',maxLength:500,placeholder:'Who can take the Walnut writing desk?',value:question,onChange:e=>setQuestion(e.target.value)}),
-   h('label',{className:'askVehicle'},'Vehicle',h('select',{value:vehicle,onChange:e=>setVehicle(e.target.value)},...VEHICLES.map(v=>h('option',{key:v,value:v},VEHICLE_NAMES[v])))),
-   h('button',{type:'submit',disabled:!question.trim()||streaming},'Ask')),
-  h('div',{className:'askExamples','aria-label':'Example questions'},...EXAMPLES.map(text=>h('button',{key:text,type:'button',className:'subtle',disabled:streaming,onClick:()=>{setQuestion(text);ask(text)}},text))),
-  error&&h('p',{role:'alert',className:'askError'},error),
-  asked&&h('div',{className:'askResult','aria-live':'polite','aria-busy':streaming},
-   h('p',{className:'askAsked'},h('span',null,'You asked: “'+asked.question+'”'),
-    result&&h('span',{className:'badge '+result.mode},result.mode==='live'?'Live model':'Replay'),
-    h('span',{className:'badge sample'},'Fictional sample data')),
-   result&&h('p',{className:'muted'},REASON_TEXT[result.reason]??REASON_TEXT['replay-default']),
-   streaming&&!result?.program&&h('p',{className:'muted'},'Building the answer…'),
+   h('div',{className:'askField'},
+    h('label',{htmlFor:'askQuestion',className:'sr-only'},'Ask about the furniture plan'),
+    h('input',{id:'askQuestion',type:'text',maxLength:MAX_QUESTION,placeholder:'Who can take the Walnut writing desk?',value:question,onChange:e=>setQuestion(e.target.value),'aria-describedby':near?'askCount':undefined}),
+    near&&h('span',{id:'askCount',className:'askCount'},question.length+' / '+MAX_QUESTION)),
+   h('label',{className:'askVehicle'},h('span',null,'Vehicle'),h('select',{value:vehicle,onChange:e=>setVehicle(e.target.value)},...VEHICLES.map(v=>h('option',{key:v,value:v},VEHICLE_NAMES[v])))),
+   h('button',{type:'submit',className:'primary',disabled:!question.trim(),'aria-disabled':streaming||undefined},'Ask')),
+  h('div',{className:'askExamples',role:'group','aria-label':'Example questions'},...EXAMPLES.map(text=>h('button',{key:text,type:'button',className:'chip','aria-disabled':streaming||undefined,onClick:()=>{if(streaming)return;focusAnswer.current=true;setQuestion(text);ask(text)}},text))),
+  !asked&&!error&&h('p',{className:'askEmpty'},'Ask who can take a listing, how the van runs, what changes with another vehicle, or what a household pays. Answers use the fictional Oak Park sample.'),
+  error&&h('div',{role:'alert',className:'askError'},h('p',null,error),retry&&h('button',{type:'button',className:'askRetry',onClick:()=>{focusAnswer.current=true;ask(retry.question,retry.vehicle)}},'Retry')),
+  h('p',{className:'sr-only',role:'status'},streaming&&!result?.program?'Building the answer…':result?.program&&!streaming?'Answer ready.':''),
+  asked&&h('div',{className:'askResult','aria-busy':streaming},
+   h('div',{className:'askContext'},
+    h('p',{className:'askAsked'},h('span',null,'You asked: “'+asked.question+'”')),
+    h('p',{className:'askMode'},
+     result&&h('span',{className:'badge mode '+result.mode},result.mode==='live'?'Live model':'Replay'),
+     h('span',{className:'badge sample'},'Fictional sample data'),
+     result&&h('span',{className:'askReason'},REASON_TEXT[result.reason]??REASON_TEXT['replay-default']))),
+   streaming&&!result?.program&&h(Skeleton),
    result?.program&&h(FactsContext.Provider,{value:facts},h(Renderer,{response:result.program,library:askLibrary,isStreaming:streaming,onAction})),
    result&&!streaming&&h('details',{className:'askSource'},h('summary',null,'View OpenUI Lang'),h('pre',null,result.program))))
+}
+
+/** Shaped like the finished answer (verdict, four figures, main panel and side column), so nothing jumps. */
+function Skeleton(){
+ return h('div',{className:'askSkeleton','aria-hidden':'true'},
+  h('div',{className:'sk hero','aria-hidden':'true'}),
+  h('div',{className:'sk-row','aria-hidden':'true'},...[0,1,2,3].map(i=>h('div',{key:i,className:'sk kpi'}))),
+  h('div',{className:'sk-grid','aria-hidden':'true'},h('div',{className:'sk main'}),h('div',{className:'sk side'})))
 }
 
 const logo=document.querySelector('.logo')?.outerHTML??''
 document.title='REHOME · Ask the desk'
 document.body.className='market ask'
-document.body.innerHTML=`<header><div class="wrap top">${logo}<nav aria-label="Rehome screens"><a class="market-link" href="?market">Furniture market ↗</a><a class="market-link" href="?">Desk exchange ↗</a></nav></div></header>
-<main class="wrap"><section class="market-title"><div><div class="eyebrow">OAK PARK &nbsp; / &nbsp; COMMUNITY FURNITURE BANK</div>
-<h1>Ask the desk</h1><p>Ask about the furniture plan in your own words. OpenUI picks the screen; the solver supplies every fact. The answer never matches, reserves or books anything.</p></div></section>
+document.body.innerHTML=`<header><div class="wrap top">${logo}<nav class="links" aria-label="Rehome screens"><a class="market-link" href="?market">Furniture market ↗</a><a class="market-link" href="?">Desk exchange ↗</a></nav></div></header>
+<main class="wrap"><section class="market-title"><div><div class="eyebrow">Oak Park / Community furniture bank</div>
+<h1>Ask the desk</h1><p>Ask about the furniture plan in your own words. OpenUI picks the screen; the solver supplies every fact. The answer never matches, reserves or books anything.</p>
+<div class="dim sheet" aria-hidden="true"><i></i><b>Sheet 05 · Ask the desk · sizes in cm</b><i></i></div></div></section>
 <div id="askRoot"></div>
 <footer><span>Fictional Oak Park sample · No real households, listings or deliveries</span></footer></main>`
 createRoot(document.getElementById('askRoot')).render(h(AskDesk))

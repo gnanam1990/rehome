@@ -1,0 +1,122 @@
+[
+ {
+  "w": 375,
+  "name": "home",
+  "overflow": false,
+  "errors": []
+ },
+ {
+  "w": 375,
+  "name": "market-inventory",
+  "overflow": false,
+  "errors": []
+ },
+ {
+  "w": 375,
+  "name": "market-households",
+  "overflow": false,
+  "errors": []
+ },
+ {
+  "w": 375,
+  "name": "market-delivery",
+  "overflow": false,
+  "errors": []
+ },
+ {
+  "w": 375,
+  "name": "ask-empty",
+  "overflow": false,
+  "errors": []
+ },
+ {
+  "w": 375,
+  "name": "ask-q1",
+  "overflow": false,
+  "errors": []
+ },
+ {
+  "w": 375,
+  "name": "ask-q2",
+  "overflow": false,
+  "errors": []
+ },
+ {
+  "w": 375,
+  "name": "ask-q3",
+  "overflow": false,
+  "errors": []
+ },
+ {
+  "w": 375,
+  "name": "ask-q4",
+  "overflow": false,
+  "errors": []
+ },
+ {
+  "w": 375,
+  "name": "ask-q5",
+  "overflow": false,
+  "errors": []
+ },
+ {
+  "w": 1280,
+  "name": "home",
+  "overflow": false,
+  "errors": []
+ },
+ {
+  "w": 1280,
+  "name": "market-inventory",
+  "overflow": false,
+  "errors": []
+ },
+ {
+  "w": 1280,
+  "name": "market-households",
+  "overflow": false,
+  "errors": []
+ },
+ {
+  "w": 1280,
+  "name": "market-delivery",
+  "overflow": false,
+  "errors": []
+ },
+ {
+  "w": 1280,
+  "name": "ask-empty",
+  "overflow": false,
+  "errors": []
+ },
+ {
+  "w": 1280,
+  "name": "ask-q1",
+  "overflow": false,
+  "errors": []
+ },
+ {
+  "w": 1280,
+  "name": "ask-q2",
+  "overflow": false,
+  "errors": []
+ },
+ {
+  "w": 1280,
+  "name": "ask-q3",
+  "overflow": false,
+  "errors": []
+ },
+ {
+  "w": 1280,
+  "name": "ask-q4",
+  "overflow": false,
+  "errors": []
+ },
+ {
+  "w": 1280,
+  "name": "ask-q5",
+  "overflow": false,
+  "errors": []
+ }
+]

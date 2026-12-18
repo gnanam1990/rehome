@@ -107,7 +107,7 @@ export function householdView(submit){
      for(const [label,action] of [['Accept offer','yes'],['Decline','no']]){
        const b=document.createElement('button')
        b.textContent=label
-       if(action==='no')b.className='alt'
+       b.className=action==='no'?'alt':'primary'
        b.onclick=()=>submit(action)
        group.append(b)
      }
