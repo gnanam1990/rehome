@@ -10,7 +10,7 @@ const randomID=bytes=>Array.from(crypto.getRandomValues(new Uint8Array(bytes)),v
 const storage='rehome.neighbourhood.1'
 const reasons={pickup:'Awaiting donor pickup',stock:'No available listing',space:'Too wide or deep',van:'Too large for vehicle',budget:'Over remaining budget',allocated:'Assigned to another home'}
 const logo=document.querySelector('.logo').outerHTML
-let state=sample(),query='',category='all',tab='inventory',trip=0,plan,trips,history=[],notice=''
+let state=sample(),query='',category='all',tab=['inventory','households','delivery'].includes(location.hash.slice(1))?location.hash.slice(1):'inventory',trip=0,plan,trips,history=[],notice=''
 try{
  const saved=JSON.parse(localStorage.getItem(storage))
  if(saved){validate(saved);state=saved}
@@ -20,7 +20,7 @@ document.body.className='market'
 document.body.innerHTML=`
 <header><div class="wrap top">${logo}
 <nav aria-label="Market sections"><button data-tab="inventory">Furniture</button><button data-tab="households">Households</button><button data-tab="delivery">Delivery</button></nav>
-<a href="?" class="market-link">Desk exchange ↗</a></div></header>
+<a href="?ask" class="market-link">Ask the desk ↗</a><a href="?" class="market-link">Desk exchange ↗</a></div></header>
 <main class="wrap">
 <section class="market-title"><div><div class="eyebrow">OAK PARK &nbsp; / &nbsp; COMMUNITY FURNITURE BANK</div>
 <h1 id="title"></h1><p id="introText"></p></div>

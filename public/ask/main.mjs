@@ -1,0 +1,116 @@
+import './privateRenderer.mjs'
+import {createElement as h,useEffect,useRef,useState} from 'react'
+import {createRoot} from 'react-dom/client'
+import {Renderer} from '@openuidev/react-lang'
+import {askLibrary,FactsContext,actionTarget} from './library.mjs'
+import {askFacts,factsDigest} from '../../src/openui/facts.mjs'
+import {classify,replayProgram} from '../../src/openui/program.mjs'
+import {VEHICLES} from '../../src/openui/spec.mjs'
+
+/*
+ * The Ask desk: a React island inside the single-file build, opened with ?ask. The server returns a
+ * validated OpenUI program; this page renders it with facts it computes itself from the same code and
+ * checks the server's facts digest first. Opened as a file, or when the server is unreachable, it
+ * builds the replay program locally. Generated actions only navigate to fixed market screens.
+ */
+
+const EXAMPLES=['Who can take the Walnut writing desk?','Plan deliveries with the van','What if we only have the cargo bike?',"Why didn't Birch get a shelf on the cargo bike?","Show Maple's receipt"]
+const VEHICLE_NAMES={bike:'Cargo bike',van:'Small van',truck:'Box truck'}
+const REASON_TEXT={
+ 'replay-default':'Replay: answer screens are built in code. Set live mode on the server to let the model arrange them.',
+ 'live':'Live: the model arranged this screen; every figure comes from the solver.',
+ 'live-budget':'Replay: the live model budget is used up for now.',
+ 'provider-error':'Replay: the model could not be reached, so the code-built screen is shown.',
+ 'invalid-program':'Replay: the model\'s screen failed validation, so the code-built screen is shown.',
+ 'offline':'Replay: opened as a file, so the screen is built in this browser.',
+ 'unreachable':'Replay: the server could not be reached, so the screen is built in this browser.',
+ 'digest':'Replay: the server used different facts, so the screen is built in this browser.'
+}
+
+function localAnswer(question,vehicle,reason){
+ const facts=askFacts(vehicle)
+ return {mode:'replay',reason,program:replayProgram(classify(question,facts),facts)}
+}
+
+function AskDesk(){
+ const [question,setQuestion]=useState('')
+ const [vehicle,setVehicle]=useState('van')
+ const [asked,setAsked]=useState(null)
+ const [result,setResult]=useState(null)
+ const [streaming,setStreaming]=useState(false)
+ const [error,setError]=useState('')
+ const abort=useRef(null)
+ useEffect(()=>()=>abort.current?.abort(),[])
+
+ async function ask(text){
+   const q=text.trim()
+   if(!q||q.length>500)return setError('Ask a question of 1–500 characters.')
+   abort.current?.abort()
+   const controller=new AbortController()
+   abort.current=controller
+   setAsked({question:q,vehicle});setError('');setResult(null)
+   if(location.protocol==='file:')return setResult(localAnswer(q,vehicle,'offline'))
+   setStreaming(true)
+   try{
+     const res=await fetch('/api/ask',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({question:q,vehicle}),signal:controller.signal})
+     if(!res.ok){
+       const body=await res.json().catch(()=>({}))
+       setError(body.error||'The desk could not answer. Try again.')
+       return
+     }
+     if(res.headers.get('X-Facts-Digest')!==factsDigest(askFacts(vehicle))){
+       await res.body?.cancel()
+       return setResult(localAnswer(q,vehicle,'digest'))
+     }
+     const mode=res.headers.get('X-Mode')==='live'?'live':'replay'
+     const reason=res.headers.get('X-Mode-Reason')||'replay-default'
+     // The server sends only validated programs, so the page can show them as they arrive.
+     const reader=res.body.getReader(),decoder=new TextDecoder()
+     let program=''
+     for(;;){
+       const {done,value}=await reader.read()
+       if(done)break
+       program+=decoder.decode(value,{stream:true})
+       if(!controller.signal.aborted)setResult({mode,reason,program})
+     }
+     setResult({mode,reason,program:program+decoder.decode()})
+   }catch(e){
+     if(!controller.signal.aborted)setResult(localAnswer(q,vehicle,'unreachable'))
+   }finally{
+     if(abort.current===controller)setStreaming(false)
+   }
+ }
+
+ function onAction(event){
+   const target=streaming?null:actionTarget(event)
+   if(target)location.href=target
+ }
+
+ const facts=asked?askFacts(asked.vehicle):null
+ return h('div',{className:'askDesk'},
+  h('form',{className:'askForm',onSubmit:e=>{e.preventDefault();ask(question)}},
+   h('label',{htmlFor:'askQuestion',className:'sr-only'},'Ask about the furniture plan'),
+   h('input',{id:'askQuestion',type:'text',maxLength:500,placeholder:'Who can take the Walnut writing desk?',value:question,onChange:e=>setQuestion(e.target.value)}),
+   h('label',{className:'askVehicle'},'Vehicle',h('select',{value:vehicle,onChange:e=>setVehicle(e.target.value)},...VEHICLES.map(v=>h('option',{key:v,value:v},VEHICLE_NAMES[v])))),
+   h('button',{type:'submit',disabled:!question.trim()||streaming},'Ask')),
+  h('div',{className:'askExamples','aria-label':'Example questions'},...EXAMPLES.map(text=>h('button',{key:text,type:'button',className:'subtle',disabled:streaming,onClick:()=>{setQuestion(text);ask(text)}},text))),
+  error&&h('p',{role:'alert',className:'askError'},error),
+  asked&&h('div',{className:'askResult','aria-live':'polite','aria-busy':streaming},
+   h('p',{className:'askAsked'},h('span',null,'You asked: “'+asked.question+'”'),
+    result&&h('span',{className:'badge '+result.mode},result.mode==='live'?'Live model':'Replay'),
+    h('span',{className:'badge sample'},'Fictional sample data')),
+   result&&h('p',{className:'muted'},REASON_TEXT[result.reason]??REASON_TEXT['replay-default']),
+   streaming&&!result?.program&&h('p',{className:'muted'},'Building the answer…'),
+   result?.program&&h(FactsContext.Provider,{value:facts},h(Renderer,{response:result.program,library:askLibrary,isStreaming:streaming,onAction})),
+   result&&!streaming&&h('details',{className:'askSource'},h('summary',null,'View OpenUI Lang'),h('pre',null,result.program))))
+}
+
+const logo=document.querySelector('.logo')?.outerHTML??''
+document.title='REHOME · Ask the desk'
+document.body.className='market ask'
+document.body.innerHTML=`<header><div class="wrap top">${logo}<nav aria-label="Rehome screens"><a class="market-link" href="?market">Furniture market ↗</a><a class="market-link" href="?">Desk exchange ↗</a></nav></div></header>
+<main class="wrap"><section class="market-title"><div><div class="eyebrow">OAK PARK &nbsp; / &nbsp; COMMUNITY FURNITURE BANK</div>
+<h1>Ask the desk</h1><p>Ask about the furniture plan in your own words. OpenUI picks the screen; the solver supplies every fact. The answer never matches, reserves or books anything.</p></div></section>
+<div id="askRoot"></div>
+<footer><span>Fictional Oak Park sample · No real households, listings or deliveries</span></footer></main>`
+createRoot(document.getElementById('askRoot')).render(h(AskDesk))
