@@ -83,3 +83,9 @@ Local development uses PGlite in `private/community`. The hosted exchange uses P
 We used **Fireworks Nexus Auto with Codex** for matching, exchange planning, load checks, handoff codes, route ordering, photo hints and updates. The [build record](docs/BUILDATHON.md) links those contributions and explains the additional coding assistance. The blue chair on the homepage is an AI-generated illustration. It never creates a listing.
 
 The [earlier planning lab](README-lab.md) is separate. Its fictional inventory and walkthrough belong to that experiment. The hosted exchange only shows listings created by members.
+
+## License
+
+REHOME’s original code and documentation are available under the [MIT License](LICENSE). Keep the copyright and permission notice with copies or substantial portions of the software.
+
+Third-party libraries, fonts, map data and model weights retain their own terms. This license does not cover member photos, listings or private delivery data.
