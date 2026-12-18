@@ -1,12 +1,54 @@
-# Rehome
+# REHOME
 
-Find nearby furniture that fits your space, list a piece for free or set a price, and arrange delivery with someone you trust.
+**A neighbour has a 100 cm chair. You have 70 cm of space. Who gets the chair?**
 
-The exchange starts empty. The blue armchair on the home page is an illustration of the product, generated for this page. It never appears as stock. Published listings come from members.
+The family next door can take it. In return, they can pass their 68 cm chair to you. REHOME finds that sequence, asks each household to agree and holds the second pickup until the first delivery is confirmed.
 
-## Run the exchange
+[Open the exchange](https://rehome-uhm5.onrender.com) · [Try the three-home example](#try-the-three-home-example) · [Run the app](#run-the-app) · [Guide for coding agents](AGENTS.md) · [Fireworks build notes](docs/BUILDATHON.md)
 
-Use Node 22.13 or later and npm. From the repository root, run:
+```mermaid
+flowchart LR
+  A["Lou<br/>Moving out"] -->|"100 cm chair"| B["Mira<br/>115 cm available"]
+  B -->|"68 cm chair, after receipt"| C["Jo<br/>70 cm available"]
+```
+
+## From a listing to a front door
+
+Most exchanges only need one donor and one recipient. A group is useful when the piece someone can give away is the wrong size for the person who needs it.
+
+| If you’re… | Start here | What happens next |
+| --- | --- | --- |
+| Giving furniture away | Upload a photo, dimensions, city and any lifting notes. Set the price to zero to donate. | One request holds the piece. Suggest a time and a meeting point. |
+| Looking for furniture | Save a search with your room size and budget. Rotate the measured box in the fit checker. | Review a match, request it and accept a pickup time or ask for another. |
+| Helping with a van | Join an invitation and enter the cargo dimensions and payload. | See which loads fit, open directions and verify each stop with a separate code. |
+| Organising a group | Start with a free listing and privately invite neighbours. | Review the proposed sequence together. Everyone approves before reservations begin. |
+
+A good match can still make a bad trip. An **88 cm** chair fits a **105 cm** space but fails the check for an **80 cm** van. Change the van width to **120 cm** and the [load planner](src/van.mjs) can include it, provided the other dimensions, weight and time also work.
+
+The planner packs one row without stacking. The 3D preview shows the measured envelope. Check doorways, stair turns and lifting arrangements in person. Members arrange transport and any payment themselves.
+
+## Try the three-home example
+
+With Node.js 22.13+ installed, these commands run the actual solver from a clean checkout. The example reads no member data and creates no reservations.
+
+```sh
+git clone https://github.com/gnanam1990/rehome.git
+cd rehome
+node examples/three-homes.mjs
+```
+
+```json
+[
+  { "from": "Lou", "to": "Mira", "piece": "wide-chair" },
+  { "from": "Mira", "to": "Jo", "piece": "reading-chair" }
+]
+```
+
+Try changing Jo’s available width from 70 to 65 in [the example](examples/three-homes.mjs). An empty array means neither chair fits. [Run the same exchange in three browser profiles](docs/BUILDATHON.md#try-a-group-exchange) to see how approvals work.
+
+## Run the app
+
+From the repository root, use npm with Node.js 22.13 or newer.
 
 ```sh
 npm ci
@@ -15,40 +57,29 @@ npm test
 npm start
 ```
 
-Open [the exchange](http://127.0.0.1:3200). Without a database URL the server uses a single PGlite store in `private/community`. Keep that directory on durable storage, limit access to the service account and use one process. Set `REHOME_DATA` to change the directory. The test suite creates its own disposable data stores.
+Open [localhost on port 3200](http://127.0.0.1:3200). The exchange starts empty. Create a username and password, save the recovery key privately and list a piece. Use separate browser profiles for the recipient and volunteer. The [walkthrough](docs/DEMO.md) covers a complete handoff.
 
-## List, request and deliver
+Local development uses PGlite in `private/community`. The hosted exchange uses PostgreSQL. No model key is required to list, match or deliver furniture. See [deployment and recovery](docs/OPERATIONS.md) before running a public instance.
 
-1. Create a username and password. Save the recovery key somewhere private. Resetting the password invalidates old sessions and rotates the key.
-2. Choose **List furniture**. Add a clear photo and measured dimensions in centimetres. Check the background for names, faces and street addresses. A photo suggestion can help pick a category.
-3. In a separate account, browse by city or save a search with a category, room dimensions and spending limit. **My requests** shows matches on refresh, ordered by price and fit. Prices use the selected currency. No money changes hands on Rehome.
-4. Request a piece. One request holds it at a time. The owner proposes a pickup time and meeting point. The recipient accepts with a destination or asks for another time.
-5. Either person can privately invite a trusted third person. The single-use code expires in 24 hours. The driver selects **Volunteer**, joins with the code and can open the two stops in [Google Maps](https://developers.google.com/maps/documentation/urls/get-started). A driver may share a temporary position while the delivery page is open. Positions older than two minutes are hidden and cleared in the cleanup cycle.
-6. The driver enters a one-time code from the donor at pickup and a different code from the recipient at delivery. The recipient confirms receipt. The activity log records each step. Completion, cancellation, damage and rescheduling clear the meeting addresses from the active record.
+## What stays private
 
-An unanswered request or missed pickup returns to the exchange after 24 hours. A scheduled pickup that never starts expires 24 hours after its slot. Cleanup runs at startup and every five minutes. Furniture already in transit remains reserved. Damage retires the piece. A saved search can find a replacement on the next refresh.
+- Buyers and donors can see public listing photos, approximate neighbourhood pins and descriptions. Keep street addresses and personal details out of them.
+- The assigned volunteer can see both meeting points. Pickup and drop-off use different codes. The recipient confirms receipt. Completion clears the meeting points and delivery chat, while the activity history remains.
+- A driver may share a temporary position during a delivery. Older positions disappear after two minutes. Map tiles come from OpenStreetMap. Opening directions sends the stops to Google Maps.
+- Optional [MiniLM](https://huggingface.co/Xenova/all-MiniLM-L6-v2) search and [CLIP](https://huggingface.co/Xenova/clip-vit-base-patch32) photo suggestions run in the browser after a model download. Publishing uploads the photo to the server. Treat wear and asking-price estimates as hints.
 
-## What runs on the device
+## Find the code
 
-**Ask Rehome** matches a question against available listings, the member’s active deliveries and help topics with [MiniLM](https://huggingface.co/Xenova/all-MiniLM-L6-v2). **Suggest a category** uses [CLIP](https://huggingface.co/Xenova/clip-vit-base-patch32). The first use downloads the selected model from Hugging Face, approximately 23 MB for text or 154 MB for photos, plus the browser runtime. Inference runs in the browser. Publishing sends the image to the exchange server for validation, re-encoding and storage. Check measurements, condition and prices yourself.
+| Question | Implementation | Check |
+| --- | --- | --- |
+| Which listings fit my space and budget? | [Offer ranking](src/real-match.mjs) | [Price and fit](test/real-match.test.mjs) |
+| Can a third household unlock a match? | [Chain planner](src/chain.mjs) · [Group consent](src/circles.mjs) | [Chains](test/chain.test.mjs) |
+| Can two people reserve the same chair? | [Transactions and holds](src/community.mjs) | [Exchange integration](test/community.test.mjs) |
+| Can a van carry this load? | [Capacity](src/van.mjs) · [Stops](public/community/roads.js) | [Load tests](test/van.test.mjs) · [Routes](test/roads.test.mjs) |
+| Who can confirm a handoff? | [Codes](src/presence.mjs) · [Role checks](src/handoff-tools.mjs) | [Timing and verification](test/presence.test.mjs) |
 
-Read the [Fireworks Nexus build notes](docs/BUILDATHON.md) for group exchanges and development credits. Fireworks Nexus contributed the matching function in [real-match.mjs](src/real-match.mjs) and its [tests](test/real-match.test.mjs) during development. Running the exchange requires no Nexus credentials. The interface uses self-hosted Source Sans 3 and respects reduced motion.
+## Built for the Fireworks Ultra-fast Buildathon
 
-## Deploy with PostgreSQL
+We used **Fireworks Nexus Auto with Codex** for matching, exchange planning, load checks, handoff codes, route ordering, photo hints and updates. The [build record](docs/BUILDATHON.md) links those contributions and explains the additional coding assistance. The blue chair on the homepage is an AI-generated illustration. It never creates a listing.
 
-- Configure a dedicated PostgreSQL database. Save its connection string as the service secret `DATABASE_URL`. The app verifies TLS for remote connections. The database role needs permission to create the tables and indexes at startup.
-- Use a Node web service with `npm ci && npm run build` and `npm start`. Set `PUBLIC_ORIGIN` to the exact HTTPS origin for a custom domain. Render otherwise supplies its public origin, port and host binding. For a different proxy, set `BIND_ALL=1` and terminate HTTPS at the proxy.
-- The health check is `/healthz`. Render startup stops if the database URL is absent. Do not use temporary container storage for member data.
-- Before accepting public uploads, verify a restore from backup, monitor available database storage and configure abuse protection at the edge. Check the reports table and assign an operator to handle reports and erasure requests. There is no automated moderation, identity screening or payment service. Session and upload throttles are per process.
-- Smoke test with consenting members. Check that the listing and photo survive a service restart and that a signed-out visitor cannot access a reserved photo. Confirm the exact HTTPS origin before opening registration to others.
-
-## Optional settings and privacy
-
-- Set both `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` to enable Google sign-in. Register the exact HTTPS callback path `/auth/google/callback` on the service origin. Keep both settings on the server. OAuth state lives on one instance for five minutes.
-- Set `REHOME_ADMIN_ID` to the UUID of the designated member who handles reports and closure requests. Until an operator is assigned, requests queue for review. Never share the database connection or recovery keys.
-- Place an approximate neighbourhood pin only if you want it shown publicly. Loading the map contacts OpenStreetMap tile servers via Leaflet. Opening directions shares the stops with Google Maps. Coordinates allow a distance-based ordering estimate without traffic data.
-- Private delivery messages are stored on the server. Keep passwords, pickup codes and contact details out of messages. Updates refresh while the page is open. Photo checks and asking-price comparisons are estimates. A person must check the condition and fit.
-
-## Earlier planning lab
-
-The [planning lab](README-lab.md) contains the fictional Oak Park scenarios, fleet solver, three-household exchange, OpenUI experiments and the earlier video. Run it separately with `npm run lab`. Its fixtures and routes are excluded from the exchange server.
+The [earlier planning lab](README-lab.md) is separate. Its fictional inventory and walkthrough belong to that experiment. The hosted exchange only shows listings created by members.
