@@ -9,13 +9,13 @@
 <header><div class="wrap top">
 <div class="logo"><svg viewBox="0 0 42 42" aria-hidden="true"><path d="M5 21 21 7l16 14v14H25V24h-8v11H5Z" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round"/><path class="mark" d="m27 7 8 1-1 8" stroke="currentColor" stroke-width="4" fill="none"/></svg>rehome</div>
 <div id="steps"><span>01 Match</span><span>02 Consent</span><span>03 Delivery</span></div>
-<div class="tools"><a class="market-link" href="?ask">Ask the desk ↗</a><a class="market-link" href="?market">Furniture market ↗</a><button id="connect" hidden>Start shared plan</button><button id="reset" aria-label="Reset demo" class="subtle">↺ &nbsp; Reset demo</button></div>
+<div class="tools"><a class="market-link" href="?ask" aria-label="Ask the desk">Ask<span> the desk</span> ↗</a><a class="market-link" href="?market" aria-label="Furniture market"><span>Furniture </span>market ↗</a><button id="connect" hidden>Start shared plan</button><button id="reset" aria-label="Reset demo" class="subtle">↺ &nbsp; Reset demo</button></div>
 </div></header>
 <main class="wrap">
 <div class="intro" id="intro"><div><div class="eyebrow">Oak Park / Community furniture bank</div>
 <h1 id="headline">One desk, three homes.</h1>
 <p id="summary" aria-live="polite"></p>
-<div class="dim sheet" aria-hidden="true"><i></i><b>Sheet 01 · Desk exchange · widths in cm</b><i></i></div></div>
+<div class="dim sheet"><i></i><b>Drag a room to rotate it</b><i></i></div></div>
 <div id="switch" role="group" aria-label="Compare layouts"><button id="now">Current</button><button id="proposed">Proposed</button></div></div>
 <section class="scene" id="scene" aria-label="Three households">
 <div id="houses"></div>
@@ -23,8 +23,8 @@
 <div id="live" role="status"></div>
 <section id="action"></section>
 <footer><span id="info">Interactive simulation · No real messages or bookings</span><button class="subtle" id="method">How matching works &nbsp; ↗</button></footer>
-<dialog id="explain"><form method="dialog"><button class="subtle">Close ×</button></form>
-<h2>How we match desks</h2><p>Each desk must fit the available width and depth in centimetres. We keep existing owners furnished and never give the same desk to two homes.</p>
+<dialog id="explain" aria-labelledby="methodTitle"><form method="dialog"><button class="subtle">Close ×</button></form>
+<h2 id="methodTitle">How we match desks</h2><p>Each desk must fit the available width and depth in centimetres. We keep existing owners furnished and never give the same desk to two homes.</p>
 <p>First we maximise the number of homes with a desk. Then we minimise swaps. We use the least unused width to break remaining ties.</p>
 <p>In the offline demo you play every role. In shared mode each household answers through a private link and can withdraw before the first stop. A refusal protects that household’s setup and clears earlier approvals.</p>
 <p>Illustrations show a proposed layout. Check doorways, access and condition separately before a real move.</p></dialog>

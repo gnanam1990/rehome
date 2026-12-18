@@ -1,22 +1,47 @@
 /* Ask the desk. Order of an answer: ask bar → context line → verdict → notes → plan figures → main | side → actions → source. */
 .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .ask nav{display:flex;gap:2px}
-.askDesk{display:grid;gap:var(--s4);margin-bottom:var(--s6)}
+.askDesk{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--s4);margin-bottom:var(--s6)}
 
 /* ask bar: input, vehicle and button share one 44px height */
 .askForm{display:flex;gap:var(--s2);align-items:end;flex-wrap:wrap}
 .askField{flex:1 1 320px;position:relative;min-width:0}
-.ask .askForm input{height:44px;padding-right:76px}
+.ask .askForm input{height:44px}
+.askForm button:disabled{background:var(--surface-2);color:var(--muted);opacity:1}
+@media(prefers-reduced-motion:no-preference){
+ .askExamples .chip span:last-child{transition:transform var(--t) var(--ease)}
+ .askExamples .chip:is(:hover,:focus-visible) span:last-child{transform:translateX(4px)}
+}
+.ask .askForm input[aria-describedby]{padding-right:76px}
+.askForm{padding:var(--s4);border-radius:var(--r-card);background:var(--surface);border:1px solid var(--line)}
+.ask .askForm input,.ask .askForm select{background:var(--bg);border-color:var(--muted)}
+.ask .askForm input::placeholder{opacity:1;color:var(--muted)}
+.askField label{display:block;margin-bottom:4px;font-size:12px;font-weight:600;color:var(--muted)}
 .askCount{position:absolute;right:12px;top:50%;transform:translateY(-50%);font:600 11px/1 var(--mono);color:var(--muted)}
 .askVehicle{display:grid;gap:4px;font-size:12px;color:var(--muted);min-width:150px}
 .ask .askVehicle select{height:44px}
 .askForm>button{height:44px;min-width:96px}
-/* room for the 2px focus ring + 2px offset inside the scroller */
-.askExamples{display:flex;gap:var(--s2);overflow-x:auto;padding:6px;margin:-6px;scrollbar-width:thin}
+/* Example questions stay readable without a horizontal scroll gesture. */
+.askStart{display:grid;grid-template-columns:2fr 3fr;align-items:center;gap:var(--s6);margin-block:var(--s4)}
+.askExamples h2{margin-bottom:var(--s3)}
 .askDesk button[aria-disabled=true]{opacity:.5;cursor:default}
-.ask .askExamples .chip{flex-shrink:0;border:1px solid var(--line-2);border-radius:999px;padding:8px 14px;background:var(--surface);color:var(--text);font-weight:550;font-size:13px;white-space:nowrap}
-.ask .askExamples .chip:hover:enabled{background:var(--surface-2);border-color:var(--text)}
-.askEmpty{font-size:14px;color:var(--muted);padding:var(--s4) 0;border-top:1px dashed var(--line-2)}
+.ask .askExamples .chip{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:var(--s3);border:none;border-top:1px solid var(--line-2);border-radius:0;padding:var(--s4) var(--s2);background:transparent;color:var(--text);font-weight:550;font-size:15px;text-align:left;width:100%;white-space:normal}
+.ask .askExamples .chip:hover:enabled,.ask .askExamples .chip:focus-visible{background:var(--surface)}
+.askNum{font:600 12px var(--mono);color:var(--muted)}
+.askExamples .chip span:last-child{font-size:18px;color:var(--accent-strong)}
+.askAgain{justify-self:start}
+.askIllustration{position:relative;aspect-ratio:1.55;border-radius:var(--r-hero);background:var(--tint-1)}
+.askIllustration>div{position:absolute;width:58%;top:3%;left:0}
+.askIllustration>div:nth-child(2){width:76%;left:24%;top:19%}
+.askIllustration>div:nth-child(3){width:26%;left:55%;top:21%}
+.askIllustration .art{background:none}
+.askIllustration .art svg{height:auto;width:100%}
+@media(max-width:760px){
+ .askStart{grid-template-columns:minmax(0,1fr);margin:0}
+ .askIllustration{display:none}
+ .ask .askExamples .chip{font-size:14px;padding:var(--s3) var(--s1)}
+ .askForm{padding:var(--s3)}
+}
 
 /* states */
 .askError{display:flex;align-items:center;gap:var(--s3);flex-wrap:wrap;background:var(--bad-tint);border:1px solid color-mix(in srgb,var(--bad) 30%,transparent);border-radius:var(--r-card);padding:var(--s3) var(--s4)}

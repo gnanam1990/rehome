@@ -14,6 +14,7 @@ for(let i=0;i<3;i++){
  let view
  try{view=roomView(el.querySelector('canvas'),i)}catch{
   el.querySelector('canvas').hidden=true
+  document.querySelector('.intro .sheet').hidden=true
   $('live').textContent='3D preview unavailable. The measurements below still work.'
  }
  nodes.push({meta:el.firstChild,caption:el.lastChild,view})
@@ -53,11 +54,14 @@ function draw(){
    pending?'Simulate each household’s answer. A decline protects their setup and triggers a new match.':
    !draft?'Follow the van one stop at a time. Each household receives its desk before giving up the old one.':
    !k?'No extra home can be served with this offer. Change the size or reset the demo.':
-   'Willow needs a desk. '+(k===1?'This one fits directly.': 'This one won’t fit there, but '+(k===3?'two exchanges':'one exchange')+' can make it work.')
+   k===1?'The donated desk fits Willow’s space.':k===3?
+   'Willow needs a smaller desk. Two swaps let all three homes keep a desk.':
+   'One household can take the donation and pass its desk to Willow.'
  for(const [id,on] of [['now',!preview],['proposed',preview]]){
    $(id).classList.toggle('chosen',on)
    $(id).setAttribute('aria-pressed',String(on))
  }
+ $('switch').classList.toggle('preview',preview)
  $('proposed').textContent=done?'Delivered':'Proposed'
  $('now').textContent=done?'Before':'Current'
  s.homes.forEach((h,i)=>{

@@ -21,7 +21,7 @@ document.body.innerHTML=`<header><div class="wrap top">${logo}<b id="mode">Openi
  <div id="tasks"></div><div id="next"></div></aside>
 </div>
 <footer>Simulated delivery · Private links expire 24 hours after creation. No vehicle is dispatched.</footer>
-<dialog id="stopDialog"><h2>Cancel the rest of this plan?</h2>
+<dialog id="stopDialog" aria-labelledby="stopTitle"><h2 id="stopTitle">Cancel the rest of this plan?</h2>
 <p>Completed stops stay recorded. The driver won’t be able to confirm any further deliveries.</p>
 <form method="dialog" class="row"><button class="subtle">Keep plan</button><button id="cancelRun">Confirm cancellation</button></form></dialog>
 </main>`

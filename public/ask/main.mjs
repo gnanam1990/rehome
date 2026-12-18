@@ -1,4 +1,5 @@
 import './privateRenderer.mjs'
+import {picture} from '../art.js'
 import {createElement as h,useEffect,useRef,useState} from 'react'
 import {createRoot} from 'react-dom/client'
 import {Renderer} from '@openuidev/react-lang'
@@ -103,13 +104,16 @@ function AskDesk(){
  return h('div',{className:'askDesk'},
   h('form',{className:'askForm',onSubmit:e=>{e.preventDefault();ask(question)}},
    h('div',{className:'askField'},
-    h('label',{htmlFor:'askQuestion',className:'sr-only'},'Ask about the furniture plan'),
-    h('input',{id:'askQuestion',type:'text',maxLength:MAX_QUESTION,placeholder:'Who can take the Walnut writing desk?',value:question,onChange:e=>setQuestion(e.target.value),'aria-describedby':near?'askCount':undefined}),
+    h('label',{htmlFor:'askQuestion'},'Ask about the furniture plan'),
+    h('input',{id:'askQuestion',type:'text',maxLength:MAX_QUESTION,placeholder:'Ask about a piece, a home or a trip',value:question,onChange:e=>setQuestion(e.target.value),'aria-describedby':near?'askCount':undefined}),
     near&&h('span',{id:'askCount',className:'askCount'},question.length+' / '+MAX_QUESTION)),
    h('label',{className:'askVehicle'},h('span',null,'Vehicle'),h('select',{value:vehicle,onChange:e=>setVehicle(e.target.value)},...VEHICLES.map(v=>h('option',{key:v,value:v},VEHICLE_NAMES[v])))),
    h('button',{type:'submit',className:'primary',disabled:!question.trim(),'aria-disabled':streaming||undefined},'Ask')),
-  h('div',{className:'askExamples',role:'group','aria-label':'Example questions'},...EXAMPLES.map(text=>h('button',{key:text,type:'button',className:'chip','aria-disabled':streaming||undefined,onClick:()=>{if(streaming)return;focusAnswer.current=true;setQuestion(text);ask(text)}},text))),
-  !asked&&!error&&h('p',{className:'askEmpty'},'Ask who can take a listing, how the van runs, what changes with another vehicle, or what a household pays. Answers use the fictional Oak Park sample.'),
+  !asked&&h(QuestionList,{streaming,onChoose:text=>{focusAnswer.current=true;setQuestion(text);ask(text)}}),
+  asked&&!streaming&&h('button',{type:'button',className:'subtle askAgain',onClick:()=>{
+    setAsked(null);setResult(null);setError('');setRetry(null);setQuestion('')
+    document.getElementById('askQuestion').focus()
+  }},'← All example questions'),
   error&&h('div',{role:'alert',className:'askError'},h('p',null,error),retry&&h('button',{type:'button',className:'askRetry',onClick:()=>{focusAnswer.current=true;ask(retry.question,retry.vehicle)}},'Retry')),
   h('p',{className:'sr-only',role:'status'},streaming&&!result?.program?'Building the answer…':result?.program&&!streaming?'Answer ready.':''),
   asked&&h('div',{className:'askResult','aria-busy':streaming},
@@ -122,6 +126,19 @@ function AskDesk(){
    streaming&&!result?.program&&h(Skeleton),
    result?.program&&h(FactsContext.Provider,{value:facts},h(Renderer,{response:result.program,library:askLibrary,isStreaming:streaming,onAction})),
    result&&!streaming&&h('details',{className:'askSource'},h('summary',null,'View OpenUI Lang'),h('pre',null,result.program))))
+}
+
+// The illustrations come from fixed sample identifiers, never from the question or model.
+function QuestionList({streaming,onChoose}){
+ const examples=EXAMPLES.map((text,i)=>h('button',{key:text,type:'button',className:'chip',
+   'aria-disabled':streaming||undefined,onClick:()=>{if(!streaming)onChoose(text)}},
+   h('span',{className:'askNum','aria-hidden':true},'0'+(i+1)),text,h('span',{'aria-hidden':true},'→')))
+ return h('section',{className:'askStart','aria-label':'Example questions'},
+   h('div',{className:'askIllustration','aria-hidden':true},
+    ...[['S1','shelf'],['D1','desk'],['L1','lamp']].map(([id,kind])=>
+     h('div',{key:id,dangerouslySetInnerHTML:{__html:picture({id,kind})}}))),
+   h('div',{className:'askExamples',role:'group','aria-label':'Example questions'},
+    h('h2',null,'Try a question'),...examples))
 }
 
 /** Shaped like the finished answer (verdict, four figures, main panel and side column), so nothing jumps. */
@@ -137,8 +154,8 @@ document.title='REHOME · Ask the desk'
 document.body.className='market ask'
 document.body.innerHTML=`<header><div class="wrap top">${logo}<nav class="links" aria-label="Rehome screens"><a class="market-link" href="?market">Furniture market ↗</a><a class="market-link" href="?">Desk exchange ↗</a></nav></div></header>
 <main class="wrap"><section class="market-title"><div><div class="eyebrow">Oak Park / Community furniture bank</div>
-<h1>Ask the desk</h1><p>Ask about the furniture plan in your own words. OpenUI picks the screen; the solver supplies every fact. The answer never matches, reserves or books anything.</p>
-<div class="dim sheet" aria-hidden="true"><i></i><b>Sheet 05 · Ask the desk · sizes in cm</b><i></i></div></div></section>
+<h1>Ask the desk</h1><p>Explore who gets each piece, what they pay and how it gets there. Questions use the Oak Park sample and leave your market plan unchanged.</p>
+</div></section>
 <div id="askRoot"></div>
 <footer><span>Fictional Oak Park sample · No real households, listings or deliveries</span></footer></main>`
 createRoot(document.getElementById('askRoot')).render(h(AskDesk))

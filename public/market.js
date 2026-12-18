@@ -25,9 +25,9 @@ document.body.innerHTML=`
 <main class="wrap">
 <section class="market-title"><div><div class="eyebrow">Oak Park / Community furniture bank</div>
 <h1 id="title"></h1><p id="introText"></p>
-<div class="dim sheet" aria-hidden="true"><i></i><b id="sheetLabel">Sheet 02 · Furniture market · sizes in cm</b><i></i></div></div>
+</div>
 <div class="tools"><button class="subtle" id="undo">↶ Undo</button><button id="primary"></button></div></section>
-<section id="summaryBar" aria-label="Match summary"></section>
+<section id="summaryBar" aria-label="Match summary" aria-live="polite" aria-atomic="true"></section>
 <div id="message" role="status" aria-live="polite"></div>
 <section id="workspace"></section>
 <footer><span id="saveStatus">Practice data · Saved in this browser</span><div><button class="subtle" data-action="logic">How we match</button><button class="subtle" data-action="reset">Restore sample</button></div></footer>
@@ -79,6 +79,7 @@ function cards(){
    if(!['all','free'].includes(category)&&category!==d.kind)return false
    return (d.name+' '+d.kind).toLowerCase().includes(query.trim().toLowerCase())
  })
+ $('found').textContent=visible.length+' matching '+(visible.length===1?'listing':'listings')
  $('cards').innerHTML=visible.map(([d,i])=>{
    const assignment=plan.matches.find(m=>m.item.id===d.id)
    return `<article class="stock ${d.available?'':'paused'}">
@@ -93,8 +94,8 @@ function cards(){
  }).join('')||'<p class="empty">No matching listings. Try another filter or add a piece.</p>'
 }
 function inventory(){
- $('workspace').innerHTML=`<div class="layout"><div><div class="filters"><div id="chips">${['all','free',...categories].map(k=>'<button data-filter="'+k+'" aria-pressed="'+(category===k)+'">'+(k==='all'?'All '+state.items.length:k==='free'?'Free':k==='shelf'?'Shelves':cap(k)+'s')+'</button>').join('')}</div>
- <input id="search" type="search" aria-label="Search furniture" placeholder="Search furniture" value="${clean(query)}"></div><div id="cards"></div></div>
+ $('workspace').innerHTML=`<div class="layout"><div><div class="filters"><div id="chips" role="group" aria-label="Filter furniture">${['all','free',...categories].map(k=>'<button data-filter="'+k+'" aria-pressed="'+(category===k)+'">'+(k==='all'?'All '+state.items.length:k==='free'?'Free':k==='shelf'?'Shelves':cap(k)+'s')+'</button>').join('')}</div>
+ <input id="search" type="search" aria-label="Search furniture" placeholder="Search furniture" value="${clean(query)}"></div><div id="cards"></div><span id="found" class="sr-only" role="status"></span></div>
  <aside class="panel"><div class="row"><h2>Who gets what</h2>${nextTab('households','View all')}</div>
  ${state.homes.map((h,i)=>household(h,i,false)).join('')}
  ${settings()}${nextTab('delivery','View delivery plan')}</aside></div>`
@@ -132,14 +133,19 @@ function draw(){
  const requested=plan.matches.length+plan.missing.length
  const donating=plan.matches.filter(m=>!m.item.price).length
  const metrics=[['Households served',plan.served+' / '+state.homes.length],['Items matched',plan.matches.length+' / '+requested],['Donated items',donating],['Delivered cost',cash(plan.total)],['Depot trips',trips.length]]
- $('summaryBar').innerHTML=metrics.map(([title,count])=>'<div><small>'+title+'</small><strong>'+count+'</strong></div>').join('')
+ // Compare with the last plan, never animate the initial render or unchanged values.
+ const summary=$('summaryBar')
+ const previous=[...summary.querySelectorAll('strong')].map(el=>el.textContent)
+ summary.innerHTML=metrics.map(([title,count],i)=>{
+   const changed=previous.length>0&&previous[i]!==String(count)
+   return '<div><small>'+title+'</small><strong'+(changed?' class="changed"':'')+'>'+count+'</strong></div>'
+ }).join('')
  const [title,sub,cta,fn]={
-   inventory:['Furniture market','Match donated and resale furniture to four homes. Try holding a piece to see who it affects.','+ List a piece',inventory],
+   inventory:['Furniture market','Hold a piece to see which homes lose a match and how delivery costs change.','+ List a piece',inventory],
    households:['Household requests','Adjust budgets, available space and needs to see how the allocations change.','Browse furniture',households],
    delivery:['Shared deliveries','Compare the cargo bike, van and truck. Select a trip to see the load and drop-off order.','View itinerary',delivery]
  }[tab]
  $('title').textContent=title;document.title='REHOME · '+title;$('introText').textContent=sub
- $('sheetLabel').textContent='Sheet 0'+(['inventory','households','delivery'].indexOf(tab)+2)+' · '+title+' · sizes in cm'
  $('primary').textContent=cta
  $('primary').disabled=tab==='inventory'&&state.items.length>=12||tab==='delivery'&&!trips.length
  $('undo').disabled=!history.length
