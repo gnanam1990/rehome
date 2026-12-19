@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Explore Demo | Rehome</title>
+    <meta name="robots" content="noindex" />
+    <meta
+      name="description"
+      content="Try 36 example furniture listings. Check your room, choose a van and follow a practice delivery."
+    />
+    <link rel="icon" href="/icon.svg" />
+    <link rel="stylesheet" href="/theme.css" />
+    <link rel="stylesheet" href="/demo/style.css" />
+    <link rel="preload" href="/source.woff2" as="font" type="font/woff2" crossorigin />
+    <script type="module" src="/demo/app.js"></script>
+  </head>
+  <body>
+    <header>
+      <div class="shell bar">
+        <a class="brand" href="/" aria-label="Rehome home"
+          ><svg
+            width="36"
+            height="36"
+            viewBox="0 0 46 44"
+            aria-hidden="true"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="3.8"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <path
+              d="M7 21V11q0-7 7-7h10q7 0 7 7v10M7 21h24q7 0 7 6v3H7zm3 9-3 9m28-9 3 9M16 12h5"
+            /></svg
+          >rehome</a
+        >
+        <span class="demoMark">Demo</span>
+        <a href="/" class="back">Live exchange <span aria-hidden="true">↗</span></a>
+        <button id="theme" class="icon" aria-label="Switch theme"></button>
+      </div>
+    </header>
+    <main class="shell">
+      <div class="topline">
+        <div>
+          <h1>Find a piece that fits</h1>
+          <p>Try a pickup with sample furniture. No accounts, payments or real deliveries.</p>
+        </div>
+      </div>
+      <section aria-label="Practice deliveries" id="history" hidden></section>
+      <div id="tools">
+        <input
+          type="search"
+          aria-label="Search furniture"
+          placeholder="Search furniture"
+          maxlength="80"
+          id="query"
+        />
+        <select aria-label="City" id="place">
+          <option value="">All cities</option>
+        </select>
+        <button class="outline" aria-pressed="false" id="free">Free only</button>
+        <button class="outline" id="room">Room size</button>
+        <button class="outline" id="saved" aria-pressed="false">Saved (0)</button>
+      </div>
+      <div class="filters" role="group" aria-label="Category" id="cats"></div>
+      <div class="count">
+        <span role="status" id="count"></span
+        ><button class="link" id="clear" hidden>Clear filters</button
+        ><button id="reset" class="link">Reset demo</button>
+      </div>
+      <section id="results" aria-label="Sample furniture"></section>
+      <noscript>Turn on JavaScript to browse the demo.</noscript>
+    </main>
+    <footer class="shell">
+      <strong>rehome</strong><span>Fictional listings with AI-generated images</span
+      ><a class="link" href="/">Exit demo ↗</a>
+    </footer>
+    <dialog id="panel" aria-labelledby="heading">
+      <div class="dialogHead">
+        <h2 id="heading"></h2>
+        <button id="close" class="icon" aria-label="Close">×</button>
+      </div>
+      <div id="inside"></div>
+    </dialog>
+  </body>
+</html>

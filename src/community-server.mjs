@@ -16,6 +16,20 @@ import {
 } from './community.mjs'
 
 const assets = {
+  '/demo': 'public/demo/index.html',
+  '/demo/': 'public/demo/index.html',
+  ...Object.fromEntries(
+    [
+      'style.css',
+      'app.js',
+      'catalog.js',
+      'match.js',
+      'collection-1.webp',
+      'collection-2.webp',
+      'collection-3.webp',
+      'collection-4.webp',
+    ].map((name) => ['/demo/' + name, 'public/demo/' + name]),
+  ),
   '/leaflet.js': 'node_modules/leaflet/dist/leaflet-src.esm.js',
   '/leaflet.css': 'node_modules/leaflet/dist/leaflet.css',
   '/three.module.js': 'node_modules/three/build/three.module.js',
@@ -108,12 +122,19 @@ export function communityServer(db, { secure = true, origin, proxy = false } = {
       if (get && Object.hasOwn(assets, path)) {
         const file = assets[path]
         const out = await readFile(new URL('../' + file, import.meta.url))
+        if (file === 'public/demo/index.html') {
+          res.setHeader(
+            'Content-Security-Policy',
+            "default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; connect-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+          )
+          res.setHeader('Permissions-Policy', 'geolocation=(), microphone=(), camera=()')
+        }
         if (path !== '/')
           res.setHeader(
             'Cache-Control',
             /woff2|wasm|webp/.test(path) ? 'public, max-age=86400' : 'no-cache',
           )
-        return send(200, out, types[path === '/' ? 'html' : path.split('.').at(-1)])
+        return send(200, out, types[file.endsWith('.html') ? 'html' : path.split('.').at(-1)])
       }
       if (get && path === '/healthz') {
         await db.one('SELECT 1')

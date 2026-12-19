@@ -852,7 +852,10 @@ function results() {
         'Tell us what you need and how much room you have. We’ll check for a fit each time you visit.',
         button('need', 'Save a search') +
           (city || filter || term || page ? button('clear', 'Clear filters', '', 'link') : ''),
-      )
+      ) +
+      (state.entries.length || city || filter || term || page
+        ? ''
+        : '<a href="/demo" class="sampleLink"><span class="sampleStrip" aria-hidden="true"><i></i><i></i><i></i></span><span><strong>Explore Demo ↗</strong><small>Try a pickup with 36 sample pieces</small></span></a>')
 }
 function market() {
   $('#browse').innerHTML =

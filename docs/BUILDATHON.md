@@ -4,6 +4,10 @@
 
 A household has space for a 70 cm chair. A neighbour has a 100 cm chair to give away. Someone else can take the big chair and pass on a 68 cm one. REHOME connects the three households and waits for everyone to agree.
 
+## Try the isolated demo
+
+[Browse 36 examples](https://rehome-uhm5.onrender.com/demo) in a separate, account-free practice area. The [filters and rotation check](../public/demo/match.js) and [tests](../test/demo-match.test.mjs) were written with Fireworks Nexus Auto. Sample measurements, locations and AI-generated product images are illustrative. The main exchange still requires real member listings for any reservation.
+
 ## Try a group exchange
 
 Use a fresh local database and three separate browser profiles. These measurements are test inputs you enter yourself. No furniture or accounts are preloaded.

@@ -4,13 +4,19 @@
 
 The family next door can take it. In return, they can pass their 68 cm chair to you. REHOME finds that sequence, asks each household to agree and holds the second pickup until the first delivery is confirmed.
 
-[Open the exchange](https://rehome-uhm5.onrender.com) · [Try the three-home example](#try-the-three-home-example) · [Run the app](#run-the-app) · [Guide for coding agents](AGENTS.md) · [Fireworks build notes](docs/BUILDATHON.md)
+[Open the exchange](https://rehome-uhm5.onrender.com) · [Explore Demo](https://rehome-uhm5.onrender.com/demo) · [Try the three-home example](#try-the-three-home-example) · [Run the app](#run-the-app) · [Guide for coding agents](AGENTS.md) · [Fireworks build notes](docs/BUILDATHON.md)
 
 ```mermaid
 flowchart LR
   A["Lou<br/>Moving out"] -->|"100 cm chair"| B["Mira<br/>115 cm available"]
   B -->|"68 cm chair, after receipt"| C["Jo<br/>70 cm available"]
 ```
+
+## Try it without an account
+
+[Explore Demo](https://rehome-uhm5.onrender.com/demo) has 36 fictional listings across six cities. Open **Cloud armchair** in Toronto, enter an 85 × 88 × 95 cm space and turn the chair sideways. Try a pickup in the city car, then switch to the small van and confirm a practice delivery.
+
+The demo uses AI-generated pictures and the exchange’s vehicle planner. Its filters and room checks were developed with Fireworks Nexus Auto. Saved pieces and practice trips stay in the tab. **Reset demo** clears them. The demo never contacts a driver, takes payment or writes to member inventory.
 
 ## From a listing to a front door
 
